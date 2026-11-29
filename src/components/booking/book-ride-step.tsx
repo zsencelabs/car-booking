@@ -1,0 +1,33 @@
+"use client";
+
+import { useState } from "react";
+import type { BookingDraft } from "@/types";
+import { BookingSummary } from "./booking-summary";
+import { QuickBookForm } from "./quick-book-form";
+import type { DroppedPlace } from "./route-map";
+import { useDrivingRoute } from "./use-driving-route";
+
+/**
+ * Step 1 of booking: the ride form beside a live map. Both share one draft, so
+ * the map follows what the rider picks, and a pin dropped on the map fills in
+ * the drop-off.
+ */
+export function BookRideStep({ initial }: { initial: BookingDraft }) {
+  const [draft, setDraft] = useState(initial);
+  const route = useDrivingRoute(
+    { lat: draft.pickupLat, lng: draft.pickupLng },
+    { lat: draft.destinationLat, lng: draft.destinationLng },
+  );
+  const setDestination = (p: DroppedPlace) =>
+    setDraft((d) => ({ ...d, destination: p.address, destinationLat: p.lat, destinationLng: p.lng, via: undefined }));
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[1fr_1.1fr]">
+      <div>
+        <h1 className="mb-4 text-3xl font-semibold tracking-tight">Where are you going?</h1>
+        <QuickBookForm draft={draft} onDraftChange={setDraft} submitLabel="Continue" />
+      </div>
+      <BookingSummary draft={draft} route={route} editable onDestinationChange={setDestination} />
+    </div>
+  );
+}

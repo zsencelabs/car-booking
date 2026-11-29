@@ -34,7 +34,8 @@ export function TripNeeds({ passengers, bags }: { passengers: number; bags: numb
   );
 }
 
-function Counter({ id, label, icon, value, min, max, onChange }: {
+/** A labelled number with − and + buttons. */
+export function Counter({ id, label, icon, value, min, max, onChange }: {
   id: string; label: string; icon: React.ReactNode; value: number; min: number; max: number; onChange: (v: number) => void;
 }) {
   const noun = label.toLowerCase().replace(/s$/, "");

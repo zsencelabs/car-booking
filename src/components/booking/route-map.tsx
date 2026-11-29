@@ -2,9 +2,9 @@
 
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useEffect, useRef, useState } from "react";
-import type { GeoJSONSource, Map as MapboxMap, Marker } from "mapbox-gl";
+import type { GeoJSONSource, LngLatBoundsLike, Map as MapboxMap, MapMouseEvent, Marker } from "mapbox-gl";
 import { useTheme } from "next-themes";
-import { Loader2, MapPinOff, X } from "lucide-react";
+import { Hand, Loader2, MapPinOff, X } from "lucide-react";
 import { MapPlaceholder } from "@/components/common/map-placeholder";
 import { cn } from "@/lib/utils";
 import { useRideUpdate } from "./ride-update";
@@ -12,9 +12,14 @@ import { useRideUpdate } from "./ride-update";
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 const LINE = "#a3e635";
 const CASING = "#1a2e05";
+/** The lower 48, shown before any place is chosen. */
+/** Room around the route, with extra on the right for the zoom buttons. */
+const PADDING = { top: 56, bottom: 48, left: 48, right: 72 };
+const US_BOUNDS: [[number, number], [number, number]] = [[-124.8, 24.5], [-66.9, 49.4]];
 
 type Pt = { lat: number; lng: number };
 type Mapbox = typeof import("mapbox-gl").default;
+export type DroppedPlace = { address: string; lat: number; lng: number };
 
 const styleFor = (dark: boolean) => `mapbox://styles/mapbox/${dark ? "dark-v11" : "light-v11"}`;
 
@@ -24,22 +29,43 @@ function boundsOf(points: [number, number][]): [[number, number], [number, numbe
   return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
 }
 
-const lineData = (geometry: [number, number][]) => ({
-  type: "Feature" as const,
-  properties: {},
-  geometry: { type: "LineString" as const, coordinates: geometry },
+const lineData = (geometry: [number, number][] | undefined) => ({
+  type: "FeatureCollection" as const,
+  features: geometry && geometry.length >= 2
+    ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: geometry } }]
+    : [],
 });
 
-function pin(kind: "pickup" | "destination" | "destination-drag" | "stop") {
+/** What the map should frame: the route, else the chosen places, else the US. */
+function viewFor(geometry: [number, number][] | undefined, points: Pt[]): { bounds: LngLatBoundsLike } | { center: [number, number]; zoom: number } {
+  if (geometry && geometry.length >= 2) return { bounds: boundsOf(geometry) };
+  if (points.length >= 2) return { bounds: boundsOf(points.map((p) => [p.lng, p.lat])) };
+  if (points.length === 1) return { center: [points[0].lng, points[0].lat], zoom: 10 };
+  return { bounds: US_BOUNDS };
+}
+
+function pin(kind: "pickup" | "destination" | "stop") {
   const el = document.createElement("div");
   el.className = {
     pickup: "size-4 rounded-full border-[3px] border-white bg-neutral-900 shadow-md",
     destination: "size-4 rounded-sm border-[3px] border-neutral-900 bg-lime-400 shadow-md",
-    "destination-drag": "size-6 cursor-grab rounded-full border-[3px] border-neutral-900 bg-lime-400 shadow-lg ring-4 ring-lime-400/30 active:cursor-grabbing",
     stop: "size-2.5 rounded-full border-2 border-neutral-900 bg-white",
   }[kind];
   return el;
 }
+
+/** The draggable drop-off pin: a 40px grab area around a 24px dot, so it's easy to catch on a phone. */
+function dragPin() {
+  const el = document.createElement("div");
+  el.className = "grid size-10 cursor-grab place-items-center active:cursor-grabbing";
+  el.title = "Drag to change your drop-off";
+  const dot = document.createElement("div");
+  dot.className = "size-6 rounded-full border-[3px] border-neutral-900 bg-lime-400 shadow-lg ring-4 ring-lime-400/30 transition-[transform,box-shadow] duration-150";
+  el.append(dot);
+  return { el, dot };
+}
+
+const LIFTED = ["scale-125", "-translate-y-1.5", "shadow-2xl", "ring-8"];
 
 type Place = { address: string; countryCode: string | null };
 type Props = { name?: string; full_address?: string; place_formatted?: string; country_code?: string; context?: { country?: { country_code?: string } } };
@@ -76,33 +102,56 @@ async function placeAt(point: Pt, token: string): Promise<Place> {
   );
 }
 
+/** Glides a marker to a point instead of jumping there. */
+function glide(marker: Marker, to: Pt, ms = 350) {
+  const from = marker.getLngLat();
+  const start = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / ms);
+    const e = 1 - (1 - t) ** 3;
+    marker.setLngLat([from.lng + (to.lng - from.lng) * e, from.lat + (to.lat - from.lat) * e]);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 /** Rides are offered only here; the server checks this too. */
 const SERVICE_COUNTRY = "US";
 
+type MapProps = {
+  geometry?: [number, number][];
+  pickup?: Pt;
+  destination?: Pt;
+  via?: Pt[];
+  /** Let the rider drag the drop-off pin, or tap the map, to move it. */
+  editable?: boolean;
+  estimated?: boolean;
+  /** Called with a new drop-off. Without it, the ride in the URL is updated and re-priced. */
+  onDestinationChange?: (place: DroppedPlace) => void;
+};
+
 /**
- * The real driving route on a Mapbox map. When `editable`, the rider can drag
- * the green destination pin to a new drop-off; the address, route and price
- * are then worked out again on the server.
+ * A Mapbox map of the ride: pickup, drop-off and the driving route once there
+ * is one. When `editable`, the rider can drag the green pin or tap the map to
+ * choose a new drop-off inside the US.
  */
-export function RouteMap(props: { geometry: [number, number][]; pickup: Pt; destination: Pt; via: Pt[]; editable?: boolean; estimated?: boolean }) {
-  if (!TOKEN || props.geometry.length < 2) return <MapPlaceholder />;
+export function RouteMap(props: MapProps) {
+  if (!TOKEN) return <MapPlaceholder />;
   return <LiveMap {...props} token={TOKEN} />;
 }
 
-function LiveMap({ geometry, pickup, destination, via, editable = false, estimated = false, token }: {
-  geometry: [number, number][]; pickup: Pt; destination: Pt; via: Pt[]; editable?: boolean; estimated?: boolean; token: string;
-}) {
+function LiveMap({ geometry, pickup, destination, via = [], editable = false, estimated = false, onDestinationChange, token }: MapProps & { token: string }) {
   const ride = useRideUpdate();
   const { resolvedTheme } = useTheme();
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapboxMap | null>(null);
   const glRef = useRef<Mapbox | null>(null);
   const markers = useRef<Marker[]>([]);
+  const endRef = useRef<Marker | null>(null);
   const darkStyle = useRef(false);
-  const initialGeometry = useRef(geometry);
-  const estimatedRef = useRef(estimated);
   const [ready, setReady] = useState(false);
   const [looking, setLooking] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [outside, setOutside] = useState(false);
   // The "outside the US" banner hides itself after a few seconds.
   useEffect(() => {
@@ -110,15 +159,35 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
     const timer = setTimeout(() => setOutside(false), 6000);
     return () => clearTimeout(timer);
   }, [outside]);
-  // Read by the pin's drag handler; kept in refs so a re-render while the price
-  // loads doesn't rebuild the markers and snap the pin back.
-  const rideRef = useRef(ride);
-  const viaRef = useRef(via);
+
+  // Read by the map's own event handlers; kept in refs so a re-render while
+  // the price loads doesn't rebuild the markers and snap the pin back.
+  const latest = useRef({ ride, via, geometry, estimated, destination, onDestinationChange, editable, points: [] as Pt[] });
+  const points = [pickup, destination].filter((p): p is Pt => !!p);
   useEffect(() => {
-    rideRef.current = ride;
-    viaRef.current = via;
+    latest.current = { ride, via, geometry, estimated, destination, onDestinationChange, editable, points };
   });
   const viaKey = via.map((s) => `${s.lat},${s.lng}`).join(";");
+
+  /** Looks up the address at a point and, if it's in the US, makes it the drop-off. */
+  const choose = useRef(async (point: Pt) => {
+    const rounded = { lat: Math.round(point.lat * 1e5) / 1e5, lng: Math.round(point.lng * 1e5) / 1e5 };
+    setOutside(false);
+    setLooking(true);
+    const place = await placeAt(rounded, token);
+    setLooking(false);
+    const { destination: was, onDestinationChange: onChange, ride: r } = latest.current;
+    if (place.countryCode !== SERVICE_COUNTRY) {
+      // Outside the US (or in open water): send the pin back where it was.
+      const end = endRef.current;
+      if (end && was) glide(end, was);
+      else if (end && !was) end.remove();
+      setOutside(true);
+      return;
+    }
+    if (onChange) onChange({ address: place.address, ...rounded });
+    else r?.update({ destination: place.address, destinationLat: String(rounded.lat), destinationLng: String(rounded.lng), via: null });
+  });
 
   // Create the map once.
   useEffect(() => {
@@ -129,21 +198,30 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
       mapboxgl.accessToken = token;
       glRef.current = mapboxgl;
       darkStyle.current = document.documentElement.classList.contains("dark");
+      const { geometry: g, points: pts } = latest.current;
+      const view = viewFor(g, pts);
       map = new mapboxgl.Map({
         container: box.current,
         style: styleFor(darkStyle.current),
-        bounds: boundsOf(initialGeometry.current),
-        fitBoundsOptions: { padding: 48 },
+        ...("bounds" in view ? { bounds: view.bounds, fitBoundsOptions: { padding: PADDING } } : view),
       });
       mapRef.current = map;
       map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+      // Tap anywhere to put the drop-off there.
+      map.on("click", (e: MapMouseEvent) => {
+        if (!latest.current.editable) return;
+        const at = { lat: e.lngLat.lat, lng: e.lngLat.lng };
+        const end = endRef.current;
+        if (end) glide(end, at, 200);
+        void choose.current(at);
+      });
       // Runs on first load and again after a theme change swaps the style.
       map.on("style.load", () => {
         const m = map!;
-        m.addSource("route", { type: "geojson", data: lineData(initialGeometry.current) });
+        m.addSource("route", { type: "geojson", data: lineData(latest.current.geometry) });
         m.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": CASING, "line-width": 8 } });
         m.addLayer({ id: "route-line", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": LINE, "line-width": 5 } });
-        if (estimatedRef.current) m.setPaintProperty("route-line", "line-dasharray", [1, 2]);
+        if (latest.current.estimated) m.setPaintProperty("route-line", "line-dasharray", [1, 2]);
         setReady(true);
       });
     });
@@ -165,16 +243,27 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
     map.setStyle(styleFor(dark));
   }, [resolvedTheme, ready]);
 
-  // Redraw the line, and frame it, when a new route arrives.
+  // Redraw the line when a new route arrives.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     (map.getSource("route") as GeoJSONSource | undefined)?.setData(lineData(geometry));
-    estimatedRef.current = estimated;
     // A straight-line estimate is drawn dashed, so it isn't mistaken for the road route.
     map.setPaintProperty("route-line", "line-dasharray", estimated ? [1, 2] : undefined);
-    if (geometry !== initialGeometry.current) map.fitBounds(boundsOf(geometry), { padding: 48, duration: 600 });
   }, [geometry, estimated, ready]);
+
+  // Frame the new route, or the places chosen so far, when they change.
+  const hasRoute = !!geometry && geometry.length >= 2;
+  const frameKey = hasRoute ? geometry : points.map((p) => `${p.lat},${p.lng}`).join(";");
+  const framed = useRef<unknown>(frameKey);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || framed.current === frameKey) return;
+    framed.current = frameKey;
+    const view = viewFor(latest.current.geometry, latest.current.points);
+    if ("bounds" in view) map.fitBounds(view.bounds, { padding: PADDING, duration: 700 });
+    else map.flyTo({ ...view, duration: 900 });
+  }, [frameKey]);
 
   // Pickup, destination and any stops.
   useEffect(() => {
@@ -182,33 +271,36 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
     const gl = glRef.current;
     if (!map || !gl || !ready) return;
     markers.current.forEach((m) => m.remove());
-    const end = new gl.Marker({ element: pin(editable ? "destination-drag" : "destination"), draggable: editable })
-      .setLngLat([destination.lng, destination.lat])
-      .addTo(map);
-    if (editable) {
-      end.getElement().title = "Drag to change your drop-off";
-      end.on("dragstart", () => setOutside(false));
-      end.on("dragend", async () => {
-        const at = end.getLngLat();
-        const point = { lat: Math.round(at.lat * 1e5) / 1e5, lng: Math.round(at.lng * 1e5) / 1e5 };
-        setLooking(true);
-        const place = await placeAt(point, token);
-        setLooking(false);
-        if (place.countryCode !== SERVICE_COUNTRY) {
-          // Outside the US (or in open water): put the pin back where it was.
-          end.setLngLat([destination.lng, destination.lat]);
-          setOutside(true);
-          return;
-        }
-        rideRef.current?.update({ destination: place.address, destinationLat: String(point.lat), destinationLng: String(point.lng), via: null });
-      });
+    endRef.current?.remove();
+    endRef.current = null;
+    const next: Marker[] = [];
+    if (pickup) next.push(new gl.Marker({ element: pin("pickup") }).setLngLat([pickup.lng, pickup.lat]).addTo(map));
+    latest.current.via.forEach((s) => next.push(new gl.Marker({ element: pin("stop") }).setLngLat([s.lng, s.lat]).addTo(map)));
+    if (destination && !editable) {
+      next.push(new gl.Marker({ element: pin("destination") }).setLngLat([destination.lng, destination.lat]).addTo(map));
     }
-    markers.current = [
-      new gl.Marker({ element: pin("pickup") }).setLngLat([pickup.lng, pickup.lat]).addTo(map),
-      ...viaRef.current.map((s) => new gl.Marker({ element: pin("stop") }).setLngLat([s.lng, s.lat]).addTo(map)),
-      end,
-    ];
-  }, [ready, pickup.lat, pickup.lng, destination.lat, destination.lng, viaKey, editable, token]);
+    if (destination && editable) {
+      const { el, dot } = dragPin();
+      const end = new gl.Marker({ element: el, draggable: true }).setLngLat([destination.lng, destination.lat]).addTo(map);
+      end.on("dragstart", () => {
+        setOutside(false);
+        setDragging(true);
+        dot.classList.add(...LIFTED);
+        map.getCanvas().style.cursor = "grabbing";
+      });
+      end.on("dragend", () => {
+        setDragging(false);
+        dot.classList.remove(...LIFTED);
+        map.getCanvas().style.cursor = "";
+        // A little bounce as the pin lands.
+        dot.animate([{ transform: "scale(1.25) translateY(-6px)" }, { transform: "scale(0.9)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+        const at = end.getLngLat();
+        void choose.current({ lat: at.lat, lng: at.lng });
+      });
+      endRef.current = end;
+    }
+    markers.current = next;
+  }, [ready, pickup?.lat, pickup?.lng, destination?.lat, destination?.lng, viaKey, editable]); // eslint-disable-line react-hooks/exhaustive-deps -- keyed on the coordinates
 
   const busy = looking || (ride?.pending ?? false);
   return (
@@ -228,15 +320,21 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
             </button>
           </div>
         )}
-        {busy && !outside && (
-          <span className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background/90 px-3 py-1.5 text-xs shadow">
-            <Loader2 className="size-3.5 animate-spin" /> {looking ? "Finding the address…" : "Updating route and price…"}
+        {!outside && (dragging || busy) && (
+          <span className="pointer-events-none absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium shadow animate-in fade-in-0 slide-in-from-top-1">
+            {dragging ? <Hand className="size-3.5" /> : <Loader2 className="size-3.5 animate-spin" />}
+            {dragging ? "Release to set your drop-off" : looking ? "Finding the address…" : "Updating route and price…"}
+          </span>
+        )}
+        {editable && !destination && !busy && !outside && (
+          <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-background/95 px-3 py-1.5 text-xs font-medium shadow">
+            Tap the map to set your drop-off
           </span>
         )}
       </div>
-      {estimated && (
+      {estimated && hasRoute && (
         <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">
-          Couldn&apos;t load the road route, so this is a straight-line estimate and the price may change.
+          Couldn&apos;t load the road route, so this is a straight-line estimate{ride ? " and the price may change" : ""}.
           {ride && (
             <button type="button" onClick={ride.retry} disabled={busy} className="font-medium underline underline-offset-4 disabled:opacity-50">
               Try again
@@ -244,7 +342,7 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
           )}
         </p>
       )}
-      {editable && <p className="text-xs text-muted-foreground">Drag the green pin to change your drop-off anywhere in the US. The route and prices update to match.</p>}
+      {editable && <p className="text-xs text-muted-foreground">Drag the green pin, or tap the map, to set your drop-off anywhere in the US.{ride ? " The route and prices update to match." : ""}</p>}
     </div>
   );
 }

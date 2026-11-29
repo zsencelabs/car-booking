@@ -3,15 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, CalendarDays, Clock, Minus, Plus, Search, Users } from "lucide-react";
+import { ArrowRight, Briefcase, CalendarDays, Clock, Search, Users } from "lucide-react";
 import { z } from "zod";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { draftFromParams, draftToParams, MAX_PASSENGERS, TRIP_TYPES } from "@/lib/booking";
+import { draftFromParams, draftToParams, MAX_BAGS, MAX_PASSENGERS, TRIP_TYPES } from "@/lib/booking";
 import { AddressInput, addressProblem, type PlaceValue } from "./address-input";
 import { AirportSelect } from "./airport-select";
-import { StepButton } from "./step-button";
+import { Counter } from "./trip-needs";
 import { airportAddress, type Airport } from "@/lib/airports";
 import type { BookingDraft, TripType } from "@/types";
 
@@ -51,10 +51,16 @@ function localToday() {
 }
 
 export function QuickBookForm({
-  initial, submitLabel = "See vehicles and prices", className, layout = "card",
-}: { initial?: BookingDraft; submitLabel?: string; className?: string; layout?: "card" | "bar" }) {
+  initial, submitLabel = "See vehicles and prices", className, layout = "card", draft: controlled, onDraftChange,
+}: {
+  initial?: BookingDraft; submitLabel?: string; className?: string; layout?: "card" | "bar";
+  /** Pass both to keep the ride outside the form, e.g. so a map beside it can follow and change it. */
+  draft?: BookingDraft; onDraftChange?: React.Dispatch<React.SetStateAction<BookingDraft>>;
+}) {
   const router = useRouter();
-  const [draft, setDraft] = useState<BookingDraft>(initial ?? draftFromParams(new URLSearchParams()));
+  const [own, setOwn] = useState<BookingDraft>(initial ?? draftFromParams(new URLSearchParams()));
+  const draft = controlled ?? own;
+  const setDraft = onDraftChange ?? setOwn;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [today, setToday] = useState<string>();
   const set = <K extends keyof BookingDraft>(k: K, v: BookingDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -72,7 +78,7 @@ export function QuickBookForm({
       setDraft((d) => (d.tripType !== "immediate" && !d.date ? { ...d, date: localToday() } : d));
     });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [setDraft]);
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -258,20 +264,18 @@ export function QuickBookForm({
         )}
       </AnimatePresence>
 
-      {/* passengers */}
-      <div className="flex h-12 items-center justify-between rounded-xl border border-input bg-background px-3 shadow-xs dark:bg-input/30">
-        <span id="passengers-label" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Users className="size-4" /> Passengers
-        </span>
-        <div className="flex items-center gap-1" role="group" aria-labelledby="passengers-label">
-          <StepButton label="Remove passenger" disabled={draft.passengers <= 1} onClick={() => set("passengers", Math.max(1, draft.passengers - 1))}>
-            <Minus className="size-3.5" />
-          </StepButton>
-          <span className="w-7 text-center font-mono text-sm tabular-nums" aria-live="polite">{draft.passengers}</span>
-          <StepButton label="Add passenger" disabled={draft.passengers >= MAX_PASSENGERS} onClick={() => set("passengers", Math.min(MAX_PASSENGERS, draft.passengers + 1))}>
-            <Plus className="size-3.5" />
-          </StepButton>
-        </div>
+      {/* passengers and bags */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Counter
+          id="passengers" label="Passengers" icon={<Users className="size-4" />}
+          value={draft.passengers} min={1} max={MAX_PASSENGERS}
+          onChange={(v) => set("passengers", v)}
+        />
+        <Counter
+          id="bags" label="Bags" icon={<Briefcase className="size-4" />}
+          value={draft.bags ?? 0} min={0} max={MAX_BAGS}
+          onChange={(v) => set("bags", v)}
+        />
       </div>
       {errors.passengers && <p role="alert" className="text-xs text-destructive">{errors.passengers}</p>}
 

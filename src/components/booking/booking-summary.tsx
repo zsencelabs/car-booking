@@ -1,34 +1,34 @@
 import { CalendarDays, MapPin, Navigation, Users } from "lucide-react";
-import { MapPlaceholder } from "@/components/common/map-placeholder";
 import type { QuoteRoute } from "@/lib/api/types";
 import { tripLabel } from "@/lib/booking";
 import { money } from "@/lib/format";
 import type { BookingDraft } from "@/types";
-import { RouteMap } from "./route-map";
+import { RouteMap, type DroppedPlace } from "./route-map";
 
-/** The ride being booked. Route and price appear once the server has quoted it. */
-export function BookingSummary({ draft, route, fare, editable }: {
+const point = (lat?: number, lng?: number) => (lat !== undefined && lng !== undefined ? { lat, lng } : undefined);
+
+/** The ride being booked, on a map. Route and price appear once they are known. */
+export function BookingSummary({ draft, route, fare, editable, onDestinationChange }: {
   draft: BookingDraft;
   route?: QuoteRoute;
   fare?: { label: string; cents: number };
   /** Let the rider drag the route on the map (the vehicles step). */
   editable?: boolean;
+  /** Set the drop-off from the map without leaving the page (the ride details step). */
+  onDestinationChange?: (place: DroppedPlace) => void;
 }) {
   const round = draft.tripType === "round-trip";
   return (
     <aside className="space-y-4 rounded-2xl border bg-card p-5">
-      {route?.geometry && draft.pickupLat !== undefined && draft.pickupLng !== undefined && draft.destinationLat !== undefined && draft.destinationLng !== undefined ? (
-        <RouteMap
-          geometry={route.geometry}
-          via={route.via ?? []}
-          estimated={route.estimated ?? false}
-          pickup={{ lat: draft.pickupLat, lng: draft.pickupLng }}
-          destination={{ lat: draft.destinationLat, lng: draft.destinationLng }}
-          editable={editable}
-        />
-      ) : (
-        <MapPlaceholder pickup={draft.pickup} destination={draft.destination} />
-      )}
+      <RouteMap
+        geometry={route?.geometry}
+        via={route?.via ?? []}
+        estimated={route?.estimated ?? false}
+        pickup={point(draft.pickupLat, draft.pickupLng)}
+        destination={point(draft.destinationLat, draft.destinationLng)}
+        editable={editable}
+        onDestinationChange={onDestinationChange}
+      />
       <dl className="space-y-3 text-sm">
         <div className="flex gap-3"><MapPin className="mt-0.5 size-4 shrink-0 text-brand-ink" /><div><dt className="text-xs text-muted-foreground">Pickup</dt><dd>{draft.pickup || "—"}</dd></div></div>
         <div className="flex gap-3"><Navigation className="mt-0.5 size-4 shrink-0 text-brand-ink" /><div><dt className="text-xs text-muted-foreground">Destination</dt><dd>{draft.destination || "—"}</dd></div></div>
