@@ -8,7 +8,7 @@ import type { Role, SessionUser } from "@/lib/auth/roles";
 import { BOOKING_STATUS, day, money, shortPlace, VEHICLE_STATUS, VERIFICATION, when } from "@/lib/format";
 import { viewerTimeZone } from "@/lib/time-zone";
 import type { VehicleCategoryId } from "@/types";
-import type { DashboardConfig, DashboardRow, RowAction, WorkItem } from "./types";
+import type { DashboardConfig, DashboardRow, PapersVehicle, RowAction, WorkItem } from "./types";
 
 // ── Shared helpers ──
 
@@ -261,6 +261,20 @@ function providerNotice(p: Provider) {
   return undefined;
 }
 
+/** Papers this close to expiry are flagged. */
+const PAPERS_WARN_DAYS = 30;
+
+/** The most pressing of a vehicle's registration and insurance dates, or null when both are well ahead. */
+function papersDue(v: Vehicle): PapersVehicle["due"] {
+  const today = Date.parse(new Date().toISOString().slice(0, 10));
+  const left = (iso: string) => Math.round((Date.parse(iso.slice(0, 10)) - today) / 86_400_000);
+  const [what, days] = ([["Registration", left(v.registrationExpiresAt)], ["Insurance", left(v.insuranceExpiresAt)]] as const)
+    .reduce((a, b) => (b[1] < a[1] ? b : a));
+  if (v.status === "EXPIRED_DOCUMENTS" || days <= 0) return { label: `${days <= 0 ? what : "Papers"} expired`, expired: true };
+  if (days <= PAPERS_WARN_DAYS) return { label: `${what} expires in ${days} ${days === 1 ? "day" : "days"}`, expired: false };
+  return null;
+}
+
 async function provider(tz: string): Promise<DashboardConfig> {
   const [company, vehicles, drivers, invitations, assignments, pay, bookings, categories] = await Promise.all([
     api<Provider>("/providers/me"),
@@ -272,7 +286,21 @@ async function provider(tz: string): Promise<DashboardConfig> {
     api<Page<Booking>>("/providers/me/bookings", { query: { limit: 100 } }),
     api<Category[]>("/vehicle-categories", { auth: false }),
   ]);
-  const notice = providerNotice(company);
+  const papers: PapersVehicle[] = vehicles
+    .filter((v) => v.status !== "SUSPENDED" && v.status !== "REJECTED")
+    .map((v) => ({
+      id: v.id, label: `${v.year} ${v.make} ${v.model} · ${v.licensePlate}`, status: v.status,
+      registrationExpiresAt: v.registrationExpiresAt.slice(0, 10), insuranceProvider: v.insuranceProvider,
+      insurancePolicyNumber: v.insurancePolicyNumber, insuranceExpiresAt: v.insuranceExpiresAt.slice(0, 10),
+      due: papersDue(v),
+    }))
+    .sort((a, b) => Number(!!b.due?.expired) - Number(!!a.due?.expired) || Number(!!b.due) - Number(!!a.due));
+  const needPapers = papers.filter((p) => p.due).length;
+  const papersNotice = needPapers
+    ? `${needPapers} ${needPapers === 1 ? "vehicle needs" : "vehicles need"} new registration or insurance papers. Update them under Papers.`
+    : undefined;
+  const notice = [providerNotice(company), papersNotice].filter(Boolean).join(" ") || undefined;
+  const dueOf = new Map(papers.map((p) => [p.id, p.due]));
   const driverName = new Map(drivers.map((d) => [d.id, d.user.name]));
   const completed = bookings.items.filter((b) => DONE.includes(b.status));
   const earned = new Map<string, number>();
@@ -292,7 +320,7 @@ async function provider(tz: string): Promise<DashboardConfig> {
       price: (earned.get(v.id) ?? 0) / 100,
       unit: "completed fares",
       distance: earned.get(v.id) ?? 0,
-      meta: `${v.licensePlate} · ${v.category?.name ?? v.categoryId}`,
+      meta: `${v.licensePlate} · ${v.category?.name ?? v.categoryId}${dueOf.get(v.id) ? ` · ${dueOf.get(v.id)!.label}` : ""}`,
       status: VEHICLE_STATUS[v.status],
       facets: { Status: VEHICLE_STATUS[v.status], Class: v.category?.name ?? v.categoryId },
       action: inService
@@ -319,6 +347,7 @@ async function provider(tz: string): Promise<DashboardConfig> {
     nav: [
       { id: "fleet", label: "Fleet", icon: "car" },
       { id: "add-vehicle", label: "Add vehicle", icon: "plus" },
+      { id: "papers", label: "Papers", icon: "file" },
       { id: "drivers", label: "Drivers", icon: "users" },
       { id: "assignments", label: "Assignments", icon: "list" },
       { id: "bookings", label: "Bookings", icon: "calendar" },
@@ -334,6 +363,13 @@ async function provider(tz: string): Promise<DashboardConfig> {
         title: "Add a vehicle", text: "Every vehicle is reviewed before it can take rides. Keep registration and insurance current; expired papers stop the vehicle automatically.", notice,
         stats: [{ k: String(vehicles.length), v: "vehicles" }, { k: String(vehicles.filter((v) => v.status === "PENDING_VERIFICATION").length), v: "in review" }, { k: String(vehicles.filter((v) => IN_SERVICE.includes(v.status)).length), v: "in service" }],
         forms: [{ type: "vehicle", categories: categories.map((c) => ({ id: c.id, name: c.name, passengers: c.passengers })) }],
+        sections: [],
+      },
+      papers: {
+        title: "Registration and insurance", notice: papersNotice,
+        text: "Keep each vehicle's registration and insurance current. Expired papers stop it from taking rides; renewing keeps it in service.",
+        stats: [{ k: String(papers.length), v: "vehicles" }, { k: String(papers.filter((p) => p.due?.expired).length), v: "expired" }, { k: String(papers.filter((p) => p.due && !p.due.expired).length), v: `due in ${PAPERS_WARN_DAYS} days` }],
+        forms: [{ type: "papers", vehicles: papers }],
         sections: [],
       },
       drivers: {

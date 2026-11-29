@@ -30,6 +30,14 @@ export type DashboardSection = { title: string; rows: DashboardRow[]; empty?: st
 export type DashboardStat = { k: string; v: string };
 export type DashboardChart = { title: string; caption: string; prefix?: string; bars: { label: string; value: number }[] };
 
+/** A vehicle's registration and insurance, as the Papers form edits them. Dates are YYYY-MM-DD. */
+export type PapersVehicle = {
+  id: string; label: string; status: string;
+  registrationExpiresAt: string; insuranceProvider: string; insurancePolicyNumber: string; insuranceExpiresAt: string;
+  /** e.g. "Registration expired" or "Insurance expires in 12 days"; `expired` stops the vehicle. */
+  due: { label: string; expired: boolean } | null;
+};
+
 /** Forms a panel can show. */
 export type PanelForm =
   | { type: "invite" }
@@ -37,6 +45,7 @@ export type PanelForm =
   | { type: "assign"; vehicles: { id: string; label: string }[]; drivers: { id: string; label: string }[] }
   | { type: "compensation"; percent: number | null }
   | { type: "license"; licenseNumber: string; licenseState: string; licenseExpiresAt: string }
+  | { type: "papers"; vehicles: PapersVehicle[] }
   | { type: "vehicle"; categories: { id: string; name: string; passengers: number }[] }
   | { type: "pricing"; categories: PricingCategory[] };
 

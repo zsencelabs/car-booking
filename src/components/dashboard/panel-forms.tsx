@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Check, Copy, Loader2, Minus, Plus } from "lucide-react";
+import { AlertTriangle, Check, Copy, Loader2, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, setDriverPay, updateLicense, updatePricing, type Result } from "@/lib/dashboards/actions";
-import type { PanelForm, PricingCategory } from "@/lib/dashboards/types";
+import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, setDriverPay, updateLicense, updatePricing, type Result } from "@/lib/dashboards/actions";
+import type { PanelForm, PapersVehicle, PricingCategory } from "@/lib/dashboards/types";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -204,6 +204,7 @@ function VehicleForm({ categories }: { categories: { id: string; name: string; p
               aria-invalid={!!fields[f.name]} className={cn("h-9", f.upper && "uppercase")}
               {...(f.name === "year" ? { min: 1990, max: new Date().getFullYear() + 1 } : {})}
               {...(f.name.endsWith("Capacity") ? { min: f.name.startsWith("luggage") ? 0 : 1, max: 16 } : {})}
+              {...(f.name.endsWith("ExpiresAt") ? { min: tomorrow() } : {})}
             />
             {fields[f.name] && <p className="text-xs text-destructive">{fields[f.name]}</p>}
           </div>
@@ -215,6 +216,55 @@ function VehicleForm({ categories }: { categories: { id: string; name: string; p
       </form>
     </section>
   );
+}
+
+/** Tomorrow as YYYY-MM-DD (UTC, like the API): the earliest expiry date it accepts. */
+const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+
+function PapersCard({ vehicle: v }: { vehicle: PapersVehicle }) {
+  const { pending, error, fields, submit } = useSubmit();
+  const field = (name: keyof PapersVehicle, label: string, type = "text") => (
+    <div className="space-y-1.5">
+      <Label htmlFor={`p-${v.id}-${name}`}>{label}</Label>
+      <Input
+        id={`p-${v.id}-${name}`} name={name} type={type} required defaultValue={String(v[name] ?? "")}
+        {...(type === "date" ? { min: tomorrow() } : {})}
+        aria-invalid={!!fields[name]} className="h-9"
+      />
+      {fields[name] && <p className="text-xs text-destructive">{fields[name]}</p>}
+    </div>
+  );
+  return (
+    <section className={cn(card, v.due?.expired && "ring-destructive/40")}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[15px] font-semibold tracking-tight">{v.label}</h2>
+        <span className={cn(
+          "flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+          !v.due ? "bg-primary/15 text-brand-ink" : v.due.expired ? "bg-destructive/10 text-destructive" : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+        )}>
+          {v.due && <AlertTriangle aria-hidden className="size-3.5" />}{v.due?.label ?? "Papers current"}
+        </span>
+      </div>
+      <form
+        className="mt-4 grid gap-3 sm:grid-cols-2"
+        onSubmit={(e) => { e.preventDefault(); submit(() => renewPapers(v.id, Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>), "Papers updated"); }}
+      >
+        {field("registrationExpiresAt", "Registration expires", "date")}
+        {field("insuranceExpiresAt", "Insurance expires", "date")}
+        {field("insuranceProvider", "Insurance company")}
+        {field("insurancePolicyNumber", "Policy number")}
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <Button type="submit" disabled={pending}>{pending && <Loader2 aria-hidden className="size-4 animate-spin" />}Save papers</Button>
+          <Problem text={error} />
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function PapersForm({ vehicles }: { vehicles: PapersVehicle[] }) {
+  if (!vehicles.length) return <section className={card}><p className="text-sm text-muted-foreground">No vehicles yet. Add one under Add vehicle.</p></section>;
+  return <div className="grid gap-5 lg:grid-cols-2">{vehicles.map((v) => <PapersCard key={v.id} vehicle={v} />)}</div>;
 }
 
 function LicenseForm({ licenseNumber, licenseState, licenseExpiresAt }: { licenseNumber: string; licenseState: string; licenseExpiresAt: string }) {
@@ -363,6 +413,7 @@ export function PanelForms({ forms }: { forms: PanelForm[] }) {
           case "compensation": return <CompensationForm key="compensation" percent={f.percent} />;
           case "vehicle": return <VehicleForm key="vehicle" categories={f.categories} />;
           case "pricing": return <PricingForm key="pricing" categories={f.categories} />;
+          case "papers": return <PapersForm key="papers" vehicles={f.vehicles} />;
           case "license": return <LicenseForm key="license" licenseNumber={f.licenseNumber} licenseState={f.licenseState} licenseExpiresAt={f.licenseExpiresAt} />;
         }
       })}

@@ -155,6 +155,27 @@ export async function addVehicle(values: Record<string, string>): Promise<Result
   return run(() => api("/providers/me/vehicles", { method: "POST", body: parsed.data }), "provider");
 }
 
+const futureDay = (what: string) =>
+  z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the expiry date")
+    .refine((v) => v > new Date().toISOString().slice(0, 10), `${what} expiry must be a future date`);
+
+const papersSchema = z.object({
+  registrationExpiresAt: futureDay("Registration"),
+  insuranceProvider: z.string().trim().min(2, "Enter the insurer").max(120),
+  insurancePolicyNumber: z.string().trim().min(3, "Enter the policy number").max(60),
+  insuranceExpiresAt: futureDay("Insurance"),
+});
+
+/** Renews a vehicle's registration and insurance. A vehicle in service stays in service. */
+export async function renewPapers(vehicleId: string, values: Record<string, string>): Promise<Result> {
+  const denied = await signedIn("provider");
+  if (denied) return denied;
+  if (!id.safeParse(vehicleId).success) return { ok: false, error: "Vehicle not found" };
+  const parsed = papersSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, error: "Please check the highlighted fields.", fields: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])) };
+  return run(() => api(`/providers/me/vehicles/${path(vehicleId)}/papers`, { method: "PATCH", body: parsed.data }), "provider");
+}
+
 const licenseSchema = z.object({
   licenseNumber: z.string().trim().min(4, "Enter your license number").max(32),
   licenseState: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "2-letter state"),
