@@ -82,14 +82,14 @@ export const WorkCard = forwardRef<HTMLElement, Props>(function WorkCard({ item,
 
       {item.href && (
         <span aria-hidden className="mt-3 flex h-9 items-center justify-center gap-1.5 rounded-full bg-muted/70 text-[13px] font-medium transition-colors duration-200 group-hover/card:bg-primary group-hover/card:text-primary-foreground">
-          Book this class <ArrowRight className="size-3.5 transition-transform group-hover/card:translate-x-0.5" />
+          {item.cta ?? "Book this class"} <ArrowRight className="size-3.5 transition-transform group-hover/card:translate-x-0.5" />
         </span>
       )}
       {item.action && (
         <button
           type="button" disabled={done || pending} onClick={onAction}
           aria-label={done ? `${item.title}: ${item.action.done}` : `${item.action.label} ${item.title}`}
-          className={cn("mt-3 flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50", done ? "bg-primary/20 text-brand-ink" : "bg-foreground text-background hover:bg-primary hover:text-primary-foreground")}
+          className={cn("relative z-10 mt-3 flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50", done ? "bg-primary/20 text-brand-ink" : "bg-foreground text-background hover:bg-primary hover:text-primary-foreground")}
         >
           {pending && <Loader2 aria-hidden className="size-3.5 animate-spin" />}
           {done && <Check aria-hidden className="size-3.5" />}

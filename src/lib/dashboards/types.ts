@@ -84,6 +84,8 @@ export type WorkItem = {
   status?: string;
   facets: Record<string, string>;
   href?: string;
+  /** Label of the link strip shown when the card has an `href`. */
+  cta?: string;
   action?: { label: string; done: string; op: Op };
 };
 

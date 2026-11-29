@@ -8,6 +8,7 @@ import type { Role, SessionUser } from "@/lib/auth/roles";
 import { BOOKING_STATUS, day, money, shortPlace, VEHICLE_STATUS, VERIFICATION, when } from "@/lib/format";
 import { viewerTimeZone } from "@/lib/time-zone";
 import type { VehicleCategoryId } from "@/types";
+import { PAPERS_WARN_DAYS, papersDue } from "./papers";
 import type { DashboardConfig, DashboardRow, PapersVehicle, RowAction, WorkItem } from "./types";
 
 // ── Shared helpers ──
@@ -261,20 +262,6 @@ function providerNotice(p: Provider) {
   return undefined;
 }
 
-/** Papers this close to expiry are flagged. */
-const PAPERS_WARN_DAYS = 30;
-
-/** The most pressing of a vehicle's registration and insurance dates, or null when both are well ahead. */
-function papersDue(v: Vehicle): PapersVehicle["due"] {
-  const today = Date.parse(new Date().toISOString().slice(0, 10));
-  const left = (iso: string) => Math.round((Date.parse(iso.slice(0, 10)) - today) / 86_400_000);
-  const [what, days] = ([["Registration", left(v.registrationExpiresAt)], ["Insurance", left(v.insuranceExpiresAt)]] as const)
-    .reduce((a, b) => (b[1] < a[1] ? b : a));
-  if (v.status === "EXPIRED_DOCUMENTS" || days <= 0) return { label: `${days <= 0 ? what : "Papers"} expired`, expired: true };
-  if (days <= PAPERS_WARN_DAYS) return { label: `${what} expires in ${days} ${days === 1 ? "day" : "days"}`, expired: false };
-  return null;
-}
-
 async function provider(tz: string): Promise<DashboardConfig> {
   const [company, vehicles, drivers, invitations, assignments, pay, bookings, categories] = await Promise.all([
     api<Provider>("/providers/me"),
@@ -315,6 +302,8 @@ async function provider(tz: string): Promise<DashboardConfig> {
       id: v.id,
       title: `${v.year} ${v.make} ${v.model}`,
       subtitle: names.length ? names.join(", ") : "No driver assigned",
+      href: `/dashboard/provider/vehicles/${v.id}`,
+      cta: "View and edit details",
       vehicle: art(v.categoryId),
       tint: paint(v.color, v.categoryId),
       price: (earned.get(v.id) ?? 0) / 100,
@@ -367,7 +356,7 @@ async function provider(tz: string): Promise<DashboardConfig> {
       },
       papers: {
         title: "Registration and insurance", notice: papersNotice,
-        text: "Keep each vehicle's registration and insurance current. Expired papers stop it from taking rides; renewing keeps it in service.",
+        text: "Keep each vehicle's registration and insurance current. Expired papers stop it from taking rides. Saving sends the car to admin review until it's approved again.",
         stats: [{ k: String(papers.length), v: "vehicles" }, { k: String(papers.filter((p) => p.due?.expired).length), v: "expired" }, { k: String(papers.filter((p) => p.due && !p.due.expired).length), v: `due in ${PAPERS_WARN_DAYS} days` }],
         forms: [{ type: "papers", vehicles: papers }],
         sections: [],

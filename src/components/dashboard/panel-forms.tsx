@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, setDriverPay, updateLicense, updatePricing, type Result } from "@/lib/dashboards/actions";
+import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePricing, type Result } from "@/lib/dashboards/actions";
 import type { CompanyValues, PanelForm, PapersVehicle, PricingCategory } from "@/lib/dashboards/types";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -172,9 +172,19 @@ const VEHICLE_FIELDS: { name: string; label: string; type?: string; placeholder?
   { name: "insuranceExpiresAt", label: "Insurance expires", type: "date" },
 ];
 
-function VehicleForm({ categories }: { categories: { id: string; name: string; passengers: number }[] }) {
+/**
+ * Add a vehicle, or (with `vehicleId` and `initial`) edit one. Either way it
+ * goes to admin review; an edited car returns to its details page.
+ */
+export function VehicleForm({ categories, vehicleId, initial }: {
+  categories: { id: string; name: string; passengers: number }[];
+  vehicleId?: string;
+  initial?: Record<string, string>;
+}) {
+  const router = useRouter();
   const { pending, error, fields, submit } = useSubmit();
   const [formKey, setFormKey] = useState(0);
+  const editing = !!vehicleId;
 
   return (
     <section className={card}>
@@ -185,12 +195,13 @@ function VehicleForm({ categories }: { categories: { id: string; name: string; p
         onSubmit={(e) => {
           e.preventDefault();
           const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-          submit(() => addVehicle(values), "Vehicle added and sent for review", () => setFormKey((k) => k + 1));
+          if (vehicleId) submit(() => updateVehicle(vehicleId, values), "Saved and sent for review", () => router.push(`/dashboard/provider/vehicles/${vehicleId}`));
+          else submit(() => addVehicle(values), "Vehicle added and sent for review", () => setFormKey((k) => k + 1));
         }}
       >
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="v-categoryId">Vehicle class</Label>
-          <select id="v-categoryId" name="categoryId" required className={selectClass} defaultValue="">
+          <select id="v-categoryId" name="categoryId" required className={selectClass} defaultValue={initial?.categoryId ?? ""}>
             <option value="" disabled>Choose a class</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name} (up to {c.passengers} riders)</option>)}
           </select>
@@ -200,7 +211,7 @@ function VehicleForm({ categories }: { categories: { id: string; name: string; p
           <div key={f.name} className={cn("space-y-1.5", f.span && "sm:col-span-2")}>
             <Label htmlFor={`v-${f.name}`}>{f.label}</Label>
             <Input
-              id={`v-${f.name}`} name={f.name} type={f.type ?? "text"} required placeholder={f.placeholder}
+              id={`v-${f.name}`} name={f.name} type={f.type ?? "text"} required placeholder={f.placeholder} defaultValue={initial?.[f.name]}
               aria-invalid={!!fields[f.name]} className={cn("h-9", f.upper && "uppercase")}
               {...(f.name === "year" ? { min: 1990, max: new Date().getFullYear() + 1 } : {})}
               {...(f.name.endsWith("Capacity") ? { min: f.name.startsWith("luggage") ? 0 : 1, max: 16 } : {})}
@@ -210,7 +221,7 @@ function VehicleForm({ categories }: { categories: { id: string; name: string; p
           </div>
         ))}
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <Button type="submit" disabled={pending}>{pending && <Loader2 aria-hidden className="size-4 animate-spin" />}Add vehicle</Button>
+          <Button type="submit" disabled={pending}>{pending && <Loader2 aria-hidden className="size-4 animate-spin" />}{editing ? "Save and send for review" : "Add vehicle"}</Button>
           <Problem text={error} />
         </div>
       </form>

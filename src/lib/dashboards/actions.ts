@@ -155,6 +155,18 @@ export async function addVehicle(values: Record<string, string>): Promise<Result
   return run(() => api("/providers/me/vehicles", { method: "POST", body: parsed.data }), "provider");
 }
 
+/** Changes a car's details. Any change sends it to admin review until approved again. */
+export async function updateVehicle(vehicleId: string, values: Record<string, string>): Promise<Result> {
+  const denied = await signedIn("provider");
+  if (denied) return denied;
+  if (!id.safeParse(vehicleId).success) return { ok: false, error: "Vehicle not found" };
+  const parsed = vehicleSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, error: "Please fill in every field." };
+  const result = await run(() => api(`/providers/me/vehicles/${path(vehicleId)}`, { method: "PATCH", body: parsed.data }), "provider");
+  if (result.ok) revalidatePath(`/dashboard/provider/vehicles/${vehicleId}`);
+  return result;
+}
+
 const companySchema = z.object({
   displayName: z.string().trim().min(2, "At least 2 characters").max(200),
   legalName: z.string().trim().min(2, "At least 2 characters").max(200),
