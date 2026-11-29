@@ -4,7 +4,7 @@ import { createContext, useContext, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-type RideUpdate = { pending: boolean; update: (changes: Record<string, string | null>) => void };
+type RideUpdate = { pending: boolean; update: (changes: Record<string, string | null>) => void; retry: () => void };
 
 const Ctx = createContext<RideUpdate | null>(null);
 
@@ -21,7 +21,8 @@ export function RideUpdateProvider({ query, children }: { query: string; childre
     }
     startTransition(() => router.replace(`${pathname}?${p.toString()}`, { scroll: false }));
   };
-  return <Ctx value={{ pending, update }}>{children}</Ctx>;
+  const retry = () => startTransition(() => router.refresh());
+  return <Ctx value={{ pending, update, retry }}>{children}</Ctx>;
 }
 
 /** Null outside a provider, e.g. on the review page where the ride is read-only. */

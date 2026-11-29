@@ -60,6 +60,8 @@ export type QuoteRoute = {
   via: { lat: number; lng: number }[];
   /** The driving path as [lng, lat] pairs. */
   geometry: [number, number][];
+  /** True when the road route couldn't be loaded and this is a straight-line estimate. */
+  estimated?: boolean;
 };
 
 export type QuoteResponse = {

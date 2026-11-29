@@ -63,13 +63,13 @@ async function addressAt({ lat, lng }: Pt, token: string) {
  * the green destination pin to a new drop-off; the address, route and price
  * are then worked out again on the server.
  */
-export function RouteMap(props: { geometry: [number, number][]; pickup: Pt; destination: Pt; via: Pt[]; editable?: boolean }) {
+export function RouteMap(props: { geometry: [number, number][]; pickup: Pt; destination: Pt; via: Pt[]; editable?: boolean; estimated?: boolean }) {
   if (!TOKEN || props.geometry.length < 2) return <MapPlaceholder />;
   return <LiveMap {...props} token={TOKEN} />;
 }
 
-function LiveMap({ geometry, pickup, destination, via, editable = false, token }: {
-  geometry: [number, number][]; pickup: Pt; destination: Pt; via: Pt[]; editable?: boolean; token: string;
+function LiveMap({ geometry, pickup, destination, via, editable = false, estimated = false, token }: {
+  geometry: [number, number][]; pickup: Pt; destination: Pt; via: Pt[]; editable?: boolean; estimated?: boolean; token: string;
 }) {
   const ride = useRideUpdate();
   const { resolvedTheme } = useTheme();
@@ -79,6 +79,7 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, token }
   const markers = useRef<Marker[]>([]);
   const darkStyle = useRef(false);
   const initialGeometry = useRef(geometry);
+  const estimatedRef = useRef(estimated);
   const [ready, setReady] = useState(false);
   const [looking, setLooking] = useState(false);
   // Read by the pin's drag handler; kept in refs so a re-render while the price
@@ -114,6 +115,7 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, token }
         m.addSource("route", { type: "geojson", data: lineData(initialGeometry.current) });
         m.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": CASING, "line-width": 8 } });
         m.addLayer({ id: "route-line", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": LINE, "line-width": 5 } });
+        if (estimatedRef.current) m.setPaintProperty("route-line", "line-dasharray", [1, 2]);
         setReady(true);
       });
     });
@@ -140,8 +142,11 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, token }
     const map = mapRef.current;
     if (!map || !ready) return;
     (map.getSource("route") as GeoJSONSource | undefined)?.setData(lineData(geometry));
+    estimatedRef.current = estimated;
+    // A straight-line estimate is drawn dashed, so it isn't mistaken for the road route.
+    map.setPaintProperty("route-line", "line-dasharray", estimated ? [1, 2] : undefined);
     if (geometry !== initialGeometry.current) map.fitBounds(boundsOf(geometry), { padding: 48, duration: 600 });
-  }, [geometry, ready]);
+  }, [geometry, estimated, ready]);
 
   // Pickup, destination and any stops.
   useEffect(() => {
@@ -182,6 +187,16 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, token }
           </span>
         )}
       </div>
+      {estimated && (
+        <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">
+          Couldn&apos;t load the road route, so this is a straight-line estimate and the price may change.
+          {ride && (
+            <button type="button" onClick={ride.retry} disabled={busy} className="font-medium underline underline-offset-4 disabled:opacity-50">
+              Try again
+            </button>
+          )}
+        </p>
+      )}
       {editable && <p className="text-xs text-muted-foreground">Drag the green pin to change your drop-off. The route and prices update to match.</p>}
     </div>
   );

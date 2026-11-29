@@ -21,6 +21,7 @@ export function BookingSummary({ draft, route, fare, editable }: {
         <RouteMap
           geometry={route.geometry}
           via={route.via ?? []}
+          estimated={route.estimated ?? false}
           pickup={{ lat: draft.pickupLat, lng: draft.pickupLng }}
           destination={{ lat: draft.destinationLat, lng: draft.destinationLng }}
           editable={editable}
