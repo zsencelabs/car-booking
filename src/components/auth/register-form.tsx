@@ -14,7 +14,7 @@ import { PhoneInput } from "@/components/common/phone-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { signUp } from "@/lib/auth/actions";
-import { safeReturnPath } from "@/lib/auth/roles";
+import { canAccess, safeReturnPath } from "@/lib/auth/roles";
 import { phoneSchema } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +49,8 @@ export function RegisterForm() {
         setServerError(res.error);
         return;
       }
-      router.push(next ?? res.path);
+      // Back to the ride they were booking, if that's where they came from.
+      router.push(next && canAccess("customer", next) ? next : res.path);
       router.refresh();
     });
 
