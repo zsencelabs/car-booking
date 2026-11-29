@@ -262,6 +262,17 @@ function providerNotice(p: Provider) {
   return undefined;
 }
 
+/** The fleet owner's dashboard menu; also used by pages outside the tabs, like a car's details. */
+export const PROVIDER_NAV: DashboardConfig["nav"] = [
+  { id: "fleet", label: "Fleet", icon: "car" },
+  { id: "add-vehicle", label: "Add vehicle", icon: "plus" },
+  { id: "papers", label: "Papers", icon: "file" },
+  { id: "drivers", label: "Drivers", icon: "users" },
+  { id: "assignments", label: "Assignments", icon: "list" },
+  { id: "bookings", label: "Bookings", icon: "calendar" },
+  { id: "company", label: "Company", icon: "building" },
+];
+
 async function provider(tz: string): Promise<DashboardConfig> {
   const [company, vehicles, drivers, invitations, assignments, pay, bookings, categories] = await Promise.all([
     api<Provider>("/providers/me"),
@@ -333,15 +344,7 @@ async function provider(tz: string): Promise<DashboardConfig> {
   const revenue = completed.reduce((n, b) => n + fareOf(b), 0);
 
   return {
-    nav: [
-      { id: "fleet", label: "Fleet", icon: "car" },
-      { id: "add-vehicle", label: "Add vehicle", icon: "plus" },
-      { id: "papers", label: "Papers", icon: "file" },
-      { id: "drivers", label: "Drivers", icon: "users" },
-      { id: "assignments", label: "Assignments", icon: "list" },
-      { id: "bookings", label: "Bookings", icon: "calendar" },
-      { id: "company", label: "Company", icon: "building" },
-    ],
+    nav: PROVIDER_NAV,
     workspace: {
       noun: "vehicles in your fleet", priceLabel: "Completed fares", closestLabel: "Top earners", items, notice,
       filters: [{ key: "Status", label: "Status", kind: "checks" }, { key: "Class", label: "Vehicle class", kind: "checks" }],

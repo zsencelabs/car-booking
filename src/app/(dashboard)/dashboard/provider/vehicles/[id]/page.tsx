@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { AlertTriangle, Clock, Pencil } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Clock, Pencil } from "lucide-react";
 import { StatusPill } from "@/components/dashboard/panel-view";
-import { loadOwnVehicle, ProviderSubpage } from "@/components/dashboard/provider-subpage";
+import { DashboardSubpage } from "@/components/dashboard/dashboard-shell";
+import { loadOwnVehicle } from "@/components/dashboard/vehicle-data";
+import { PROVIDER_NAV } from "@/lib/dashboards/load";
 import { buttonVariants } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { papersDue } from "@/lib/dashboards/papers";
@@ -23,7 +25,7 @@ function editBlocked(status: string) {
 
 async function VehicleDetails({ params }: Pick<PageProps<"/dashboard/provider/vehicles/[id]">, "params">) {
   const { id } = await params;
-  await requireRole("provider", `/dashboard/provider/vehicles/${id}`);
+  const user = await requireRole("provider", `/dashboard/provider/vehicles/${id}`);
   const v = await loadOwnVehicle(id);
   const look = VEHICLE_CATEGORIES.find((c) => c.id === v.categoryId);
   const due = papersDue(v);
@@ -43,7 +45,10 @@ async function VehicleDetails({ params }: Pick<PageProps<"/dashboard/provider/ve
   ];
 
   return (
-    <>
+    <DashboardSubpage user={user} nav={PROVIDER_NAV} active="fleet">
+      <Link href="/dashboard/provider" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> Back to fleet
+      </Link>
       <div className="flex flex-col gap-5 rounded-2xl bg-card p-5 ring-1 ring-foreground/5 sm:flex-row sm:items-center">
         {look && (
           <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-muted sm:w-48">
@@ -90,16 +95,14 @@ async function VehicleDetails({ params }: Pick<PageProps<"/dashboard/provider/ve
           ))}
         </dl>
       </section>
-    </>
+    </DashboardSubpage>
   );
 }
 
 export default function Page({ params }: PageProps<"/dashboard/provider/vehicles/[id]">) {
   return (
-    <ProviderSubpage back={{ href: "/dashboard/provider", label: "Back to fleet" }}>
-      <Suspense fallback={<div aria-hidden className="h-96 animate-pulse rounded-2xl bg-muted" />}>
-        <VehicleDetails params={params} />
-      </Suspense>
-    </ProviderSubpage>
+    <Suspense fallback={<div aria-hidden className="h-dvh bg-background" />}>
+      <VehicleDetails params={params} />
+    </Suspense>
   );
 }

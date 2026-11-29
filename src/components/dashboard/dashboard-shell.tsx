@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -73,17 +73,17 @@ function Rail({ nav, view, onSelect, layoutId }: { nav: DashboardConfig["nav"]; 
   );
 }
 
-export function DashboardShell({ user, config }: { user: SessionUser; config: DashboardConfig }) {
-  const params = useSearchParams();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const requested = params.get("view");
-  const view = config.nav.some((n) => n.id === requested) ? requested! : config.nav[0].id;
-  const isWorkspace = view === config.nav[0].id;
+type Nav = DashboardConfig["nav"];
 
-  function select(id: string) {
+/** The dashboard's header, side rail (a sheet on small screens) and main area. */
+export function DashboardFrame({ user, nav, view, onSelect, children }: {
+  user: SessionUser; nav: Nav; view: string; onSelect: (id: string) => void; children: React.ReactNode;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const select = (id: string) => {
     setMenuOpen(false);
-    if (id !== view) window.history.pushState(null, "", id === config.nav[0].id ? user.path : `${user.path}?view=${id}`);
-  }
+    onSelect(id);
+  };
 
   return (
     <MotionProvider>
@@ -99,7 +99,7 @@ export function DashboardShell({ user, config }: { user: SessionUser; config: Da
             <SheetContent side="left" className="w-64 gap-0 p-0">
               <SheetTitle className="px-5 pb-1 pt-5">{user.label}</SheetTitle>
               <div className="min-h-0 flex-1 overflow-y-auto">
-                <Rail nav={config.nav} view={view} onSelect={select} layoutId="rail-active-mobile" />
+                <Rail nav={nav} view={view} onSelect={select} layoutId="rail-active-mobile" />
               </div>
             </SheetContent>
           </Sheet>
@@ -115,20 +115,50 @@ export function DashboardShell({ user, config }: { user: SessionUser; config: Da
         </motion.header>
 
         <div className="flex min-h-0 flex-1">
-          <aside className="hidden w-52 shrink-0 border-r lg:block"><Rail nav={config.nav} view={view} onSelect={select} layoutId="rail-active" /></aside>
-          <main className="flex min-w-0 flex-1 flex-col bg-muted/50">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={view} className="flex min-h-0 flex-1 flex-col"
-                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.24, ease: EASE }}
-              >
-                {isWorkspace ? <WorkspaceView workspace={config.workspace} /> : <PanelView panel={config.panels[view]} />}
-              </motion.div>
-            </AnimatePresence>
-          </main>
+          <aside className="hidden w-52 shrink-0 border-r lg:block"><Rail nav={nav} view={view} onSelect={select} layoutId="rail-active" /></aside>
+          <main className="flex min-w-0 flex-1 flex-col bg-muted/50">{children}</main>
         </div>
       </div>
     </MotionProvider>
+  );
+}
+
+export function DashboardShell({ user, config }: { user: SessionUser; config: DashboardConfig }) {
+  const params = useSearchParams();
+  const requested = params.get("view");
+  const view = config.nav.some((n) => n.id === requested) ? requested! : config.nav[0].id;
+  const isWorkspace = view === config.nav[0].id;
+
+  function select(id: string) {
+    if (id !== view) window.history.pushState(null, "", id === config.nav[0].id ? user.path : `${user.path}?view=${id}`);
+  }
+
+  return (
+    <DashboardFrame user={user} nav={config.nav} view={view} onSelect={select}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={view} className="flex min-h-0 flex-1 flex-col"
+          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.24, ease: EASE }}
+        >
+          {isWorkspace ? <WorkspaceView workspace={config.workspace} /> : <PanelView panel={config.panels[view]} />}
+        </motion.div>
+      </AnimatePresence>
+    </DashboardFrame>
+  );
+}
+
+/** A page of its own (e.g. a car's details) inside the dashboard frame; the rail links back to the dashboard views. */
+export function DashboardSubpage({ user, nav, active, children }: { user: SessionUser; nav: Nav; active: string; children: React.ReactNode }) {
+  const router = useRouter();
+  return (
+    <DashboardFrame user={user} nav={nav} view={active} onSelect={(id) => router.push(id === nav[0].id ? user.path : `${user.path}?view=${id}`)}>
+      <motion.div
+        className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6"
+        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: EASE }}
+      >
+        <div className="mx-auto max-w-6xl space-y-5">{children}</div>
+      </motion.div>
+    </DashboardFrame>
   );
 }
