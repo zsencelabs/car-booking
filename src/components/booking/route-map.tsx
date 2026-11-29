@@ -40,22 +40,34 @@ function pin(kind: "pickup" | "destination" | "destination-drag" | "stop") {
   return el;
 }
 
-/** The address at a point, from the same Mapbox search the address box uses. */
-async function addressAt({ lat, lng }: Pt, token: string) {
-  const fallback = `Dropped pin near ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+/** The first feature's name from a Mapbox reverse lookup, or null when it found nothing. */
+async function reverseName(endpoint: string, { lat, lng }: Pt, token: string): Promise<string | null> {
   try {
-    const url = new URL("https://api.mapbox.com/search/searchbox/v1/reverse");
-    url.search = new URLSearchParams({ longitude: String(lng), latitude: String(lat), language: "en", limit: "1", access_token: token }).toString();
+    const url = new URL(endpoint);
+    url.search = new URLSearchParams({ longitude: String(lng), latitude: String(lat), language: "en", access_token: token }).toString();
     const res = await fetch(url);
-    if (!res.ok) return fallback;
+    if (!res.ok) return null;
     const body = (await res.json()) as { features?: { properties: { name?: string; full_address?: string; place_formatted?: string } }[] };
     const p = body.features?.[0]?.properties;
-    if (!p) return fallback;
+    if (!p) return null;
     const address = p.full_address ?? [p.name, p.place_formatted].filter(Boolean).join(", ");
-    return address.length >= 3 ? address.slice(0, 300) : fallback;
+    return address.length >= 3 ? address.slice(0, 300) : null;
   } catch {
-    return fallback;
+    return null;
   }
+}
+
+/**
+ * The address at a point. Tries the same search the address box uses, which
+ * knows streets and places; away from those it finds nothing, so then the
+ * geocoder names the town, region or country instead.
+ */
+async function addressAt(point: Pt, token: string) {
+  return (
+    (await reverseName("https://api.mapbox.com/search/searchbox/v1/reverse", point, token)) ??
+    (await reverseName("https://api.mapbox.com/search/geocode/v6/reverse", point, token)) ??
+    `Dropped pin near ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`
+  );
 }
 
 /**
