@@ -172,7 +172,7 @@ export function PhoneInput({ id, value, onChange, onBlur, ref, autoComplete = "t
   return (
     <div
       className={cn(
-        "flex h-12 w-full min-w-0 items-stretch rounded-xl border border-input bg-transparent transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30",
+        "flex h-12 w-full min-w-0 items-stretch rounded-xl border border-input bg-background shadow-xs transition-colors hover:border-foreground/30 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30",
         invalid && "border-destructive ring-3 ring-destructive/20 focus-within:border-destructive focus-within:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40",
       )}
     >

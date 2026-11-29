@@ -129,7 +129,7 @@ export function DatePicker({
         aria-invalid={invalid}
         onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); handleOpenChange(true); } }}
         className={cn(
-          "flex h-12 w-full min-w-0 items-center gap-3 rounded-xl border border-input bg-transparent px-4 text-left text-base outline-none transition-colors hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-ring data-popup-open:ring-3 data-popup-open:ring-ring/50 md:text-sm dark:bg-input/30",
+          "flex h-12 w-full min-w-0 items-center gap-3 rounded-xl border border-input bg-background shadow-xs px-4 text-left text-base outline-none transition-colors hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-ring data-popup-open:ring-3 data-popup-open:ring-ring/50 md:text-sm dark:bg-input/30",
           invalid && "border-destructive ring-3 ring-destructive/20 hover:border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40",
         )}
       >

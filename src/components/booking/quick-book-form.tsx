@@ -209,7 +209,7 @@ export function QuickBookForm({
       <div>
         <div
           className={cn(
-            "relative rounded-xl border bg-muted/40 transition-colors focus-within:border-ring focus-within:bg-muted/60",
+            "relative rounded-xl border border-input bg-background shadow-xs transition-colors hover:border-foreground/30 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30",
             locationError && "border-destructive/60",
           )}
         >
@@ -259,7 +259,7 @@ export function QuickBookForm({
       </AnimatePresence>
 
       {/* passengers */}
-      <div className="flex h-12 items-center justify-between rounded-xl border px-3">
+      <div className="flex h-12 items-center justify-between rounded-xl border border-input bg-background px-3 shadow-xs dark:bg-input/30">
         <span id="passengers-label" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Users className="size-4" /> Passengers
         </span>

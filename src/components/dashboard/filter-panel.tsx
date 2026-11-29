@@ -63,7 +63,7 @@ export function FilterPanel({ groups, items, priceLabel, bounds, filters, showFa
           <span className="eyebrow text-[11px]">Favourites only</span>
           <span className="relative">
             <input type="checkbox" role="switch" checked={filters.favouritesOnly} onChange={(e) => onChange({ ...filters, favouritesOnly: e.target.checked })} className="peer sr-only" />
-            <span className={cn("flex h-6 w-10 items-center rounded-full p-0.5 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring/50", filters.favouritesOnly ? "justify-end bg-primary" : "justify-start bg-muted")}>
+            <span className={cn("flex h-6 w-10 items-center rounded-full p-0.5 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring/50", filters.favouritesOnly ? "justify-end bg-primary" : "justify-start bg-foreground/20")}>
               <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 34 }} className="size-5 rounded-full bg-background shadow-sm" />
             </span>
           </span>

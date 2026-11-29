@@ -13,7 +13,7 @@ import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const card = "rounded-2xl bg-card p-5 ring-1 ring-foreground/5";
-const selectClass = "h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+const selectClass = "h-9 w-full rounded-lg border border-input bg-background shadow-xs px-2.5 text-sm outline-none hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** Runs a form's server action, shows the outcome and refreshes the dashboard. */
 function useSubmit() {

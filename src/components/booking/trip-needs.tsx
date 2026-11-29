@@ -39,7 +39,7 @@ function Counter({ id, label, icon, value, min, max, onChange }: {
 }) {
   const noun = label.toLowerCase().replace(/s$/, "");
   return (
-    <div className="flex h-12 items-center justify-between rounded-xl border px-3">
+    <div className="flex h-12 items-center justify-between rounded-xl border border-input bg-background px-3 shadow-xs dark:bg-input/30">
       <span id={`${id}-label`} className="flex items-center gap-2 text-sm text-muted-foreground">{icon} {label}</span>
       <div className="flex items-center gap-1" role="group" aria-labelledby={`${id}-label`}>
         <StepButton label={`Remove ${noun}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
