@@ -115,6 +115,9 @@ async function customer(tz: string): Promise<DashboardConfig> {
 
 // ── Driver ──
 
+/** Drivers can set off this long before a scheduled pickup, and no earlier (the API checks too). */
+const SET_OFF_WINDOW_HOURS = 2;
+
 const NEXT_STEP: Partial<Record<BookingStatus, { label: string; status: "DRIVER_EN_ROUTE" | "DRIVER_ARRIVED" | "IN_PROGRESS" | "COMPLETED" }>> = {
   DRIVER_ASSIGNED: { label: "On my way", status: "DRIVER_EN_ROUTE" },
   CONFIRMED: { label: "On my way", status: "DRIVER_EN_ROUTE" },
@@ -163,7 +166,14 @@ async function driver(tz: string): Promise<DashboardConfig> {
   const activeRow = (b: Booking): DashboardRow => {
     const next = NEXT_STEP[b.status];
     const actions: RowAction[] = [];
-    if (next) actions.push({ label: next.label, tone: "primary", op: { kind: "job.status", id: b.id, status: next.status } });
+    if (next) {
+      const opensAt = new Date(new Date(b.scheduledAt).getTime() - SET_OFF_WINDOW_HOURS * 3_600_000);
+      const early = next.status === "DRIVER_EN_ROUTE" && opensAt.getTime() > Date.now();
+      actions.push({
+        label: next.label, tone: "primary", op: { kind: "job.status", id: b.id, status: next.status },
+        disabled: early ? `You can set off from ${when(opensAt.toISOString(), tz)}` : undefined,
+      });
+    }
     if (b.status === "DRIVER_ASSIGNED" || b.status === "CONFIRMED") actions.push({ label: "Release", tone: "danger", op: { kind: "job.release", id: b.id } });
     return {
       id: b.id,
@@ -193,7 +203,7 @@ async function driver(tz: string): Promise<DashboardConfig> {
     },
     panels: {
       mine: {
-        title: "My jobs", text: "Rides you've accepted. Move each one along as you go; you can set off up to 2 hours before pickup.",
+        title: "My jobs", text: `Rides you've accepted. Move each one along as you go; you can set off up to ${SET_OFF_WINDOW_HOURS} hours before pickup.`,
         stats: [{ k: String(active.items.length), v: "upcoming jobs" }, { k: String(completed.length), v: "completed jobs" }, { k: money(completed.reduce((n, b) => n + fareOf(b), 0)), v: "fares completed" }],
         sections: [
           { title: "Upcoming and in progress", rows: active.items.map(activeRow), empty: "No accepted jobs. Pick one from Available jobs." },

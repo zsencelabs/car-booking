@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { ChevronRight, Loader2 } from "lucide-react";
+import { ChevronRight, Clock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { EASE } from "@/components/landing/reveal";
 import { Button } from "@/components/ui/button";
@@ -132,11 +132,12 @@ function Actions({ actions }: { actions: RowAction[] }) {
     );
   }
 
+  const waiting = actions.find((a) => a.disabled)?.disabled;
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       {actions.map((a) => (
         <Button
-          key={a.label} type="button" size="sm" disabled={!!busy}
+          key={a.label} type="button" size="sm" disabled={!!busy || !!a.disabled} title={a.disabled}
           variant={a.tone === "primary" ? "default" : a.tone === "danger" ? "outline" : "secondary"}
           className={cn(a.tone === "danger" && "text-destructive hover:text-destructive")}
           onClick={() => (a.ask ? setAsking(a) : go(a))}
@@ -144,6 +145,11 @@ function Actions({ actions }: { actions: RowAction[] }) {
           {busy === a.label && <Loader2 aria-hidden className="size-3.5 animate-spin" />}{a.label}
         </Button>
       ))}
+      {waiting && (
+        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Clock aria-hidden className="size-3.5" /> {waiting}
+        </span>
+      )}
     </div>
   );
 }

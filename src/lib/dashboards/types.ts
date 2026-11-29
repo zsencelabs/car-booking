@@ -21,6 +21,8 @@ export type RowAction = {
   tone?: "primary" | "danger";
   /** Ask for a note first (e.g. a rejection reason). */
   ask?: string;
+  /** Not available yet; the text says why, e.g. "You can set off from 1:30 PM". */
+  disabled?: string;
 };
 
 export type DashboardRow = { id: string; title: string; meta: string; value?: string; status?: string; href?: string; actions?: RowAction[] };
