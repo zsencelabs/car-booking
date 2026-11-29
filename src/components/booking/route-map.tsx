@@ -4,8 +4,9 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MapboxMap, Marker } from "mapbox-gl";
 import { useTheme } from "next-themes";
-import { Loader2 } from "lucide-react";
+import { Loader2, MapPinOff, X } from "lucide-react";
 import { MapPlaceholder } from "@/components/common/map-placeholder";
+import { cn } from "@/lib/utils";
 import { useRideUpdate } from "./ride-update";
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
@@ -103,6 +104,12 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
   const [ready, setReady] = useState(false);
   const [looking, setLooking] = useState(false);
   const [outside, setOutside] = useState(false);
+  // The "outside the US" banner hides itself after a few seconds.
+  useEffect(() => {
+    if (!outside) return;
+    const timer = setTimeout(() => setOutside(false), 6000);
+    return () => clearTimeout(timer);
+  }, [outside]);
   // Read by the pin's drag handler; kept in refs so a re-render while the price
   // loads doesn't rebuild the markers and snap the pin back.
   const rideRef = useRef(ride);
@@ -206,10 +213,22 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
   const busy = looking || (ride?.pending ?? false);
   return (
     <div className="space-y-2">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border bg-muted">
+      <div className={cn("relative aspect-[4/3] w-full overflow-hidden rounded-2xl border bg-muted transition-shadow", outside && "border-destructive ring-2 ring-destructive/40")}>
         {/* Sized with h-full, not absolute: mapbox-gl's CSS sets the map container to position: relative. */}
         <div ref={box} className="h-full w-full" role="region" aria-label="Route map" />
-        {busy && (
+        {outside && (
+          <div role="alert" className="absolute left-3 right-14 top-3 flex items-start gap-3 rounded-xl bg-destructive px-4 py-3 text-sm text-white shadow-lg animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-200">
+            <MapPinOff className="mt-0.5 size-5 shrink-0" aria-hidden />
+            <div className="flex-1">
+              <p className="font-semibold">Outside our service area</p>
+              <p className="text-white/90">We only offer rides within the United States. Drop the pin inside the US.</p>
+            </div>
+            <button type="button" onClick={() => setOutside(false)} aria-label="Dismiss" className="-mr-1 grid size-7 shrink-0 place-items-center rounded-full hover:bg-white/15">
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
+        {busy && !outside && (
           <span className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-background/90 px-3 py-1.5 text-xs shadow">
             <Loader2 className="size-3.5 animate-spin" /> {looking ? "Finding the address…" : "Updating route and price…"}
           </span>
@@ -223,11 +242,6 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
               Try again
             </button>
           )}
-        </p>
-      )}
-      {outside && (
-        <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">
-          We only offer rides within the United States. Drop the pin inside the US.
         </p>
       )}
       {editable && <p className="text-xs text-muted-foreground">Drag the green pin to change your drop-off anywhere in the US. The route and prices update to match.</p>}
