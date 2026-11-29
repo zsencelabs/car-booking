@@ -11,7 +11,7 @@ import { ThemeToggle } from "./theme-toggle";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-20 max-w-site md:h-24 items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-20 max-w-site md:h-24 items-center justify-between gap-4 px-4 md:grid md:grid-cols-[1fr_auto_1fr]">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-9 text-[15px] font-medium md:flex">
           {MAIN_NAV.map((l) => (
@@ -20,7 +20,7 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 md:flex md:justify-self-end">
           <ThemeToggle className="size-11 rounded-full" />
           <Suspense fallback={<span aria-hidden className="h-11 w-56 lg:w-90" />}>
             <DesktopAccountNav />
