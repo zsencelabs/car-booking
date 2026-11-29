@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { AuthSwitchLink, BookingReturnNote } from "@/components/auth/auth-switch-link";
+import { AuthSwitchLink } from "@/components/auth/auth-switch-link";
 import { LoginForm } from "@/components/auth/login-form";
 import { canAccess, safeReturnPath } from "@/lib/auth/roles";
 import { getSessionUser } from "@/lib/auth/session";
@@ -21,7 +21,6 @@ export default function Page({ searchParams }: PageProps<"/login">) {
     >
       <Suspense fallback={<div aria-hidden className="h-72" />}>
         <SignedInRedirect searchParams={searchParams} />
-        <BookingReturnNote />
         <LoginForm />
         <p className="mt-7 text-center text-sm text-muted-foreground">New here? <AuthSwitchLink href="/register">Create an account</AuthSwitchLink></p>
       </Suspense>
