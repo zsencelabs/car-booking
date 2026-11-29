@@ -40,35 +40,43 @@ function pin(kind: "pickup" | "destination" | "destination-drag" | "stop") {
   return el;
 }
 
-/** The first feature's name from a Mapbox reverse lookup, or null when it found nothing. */
-async function reverseName(endpoint: string, { lat, lng }: Pt, token: string): Promise<string | null> {
+type Place = { address: string; countryCode: string | null };
+type Props = { name?: string; full_address?: string; place_formatted?: string; country_code?: string; context?: { country?: { country_code?: string } } };
+
+/** The first feature from a Mapbox reverse lookup, or null when it found nothing. */
+async function reverseLookup(endpoint: string, { lat, lng }: Pt, token: string): Promise<Place | null> {
   try {
     const url = new URL(endpoint);
     url.search = new URLSearchParams({ longitude: String(lng), latitude: String(lat), language: "en", access_token: token }).toString();
     const res = await fetch(url);
     if (!res.ok) return null;
-    const body = (await res.json()) as { features?: { properties: { name?: string; full_address?: string; place_formatted?: string } }[] };
+    const body = (await res.json()) as { features?: { properties: Props }[] };
     const p = body.features?.[0]?.properties;
     if (!p) return null;
     const address = p.full_address ?? [p.name, p.place_formatted].filter(Boolean).join(", ");
-    return address.length >= 3 ? address.slice(0, 300) : null;
+    if (address.length < 3) return null;
+    const code = p.context?.country?.country_code ?? p.country_code;
+    return { address: address.slice(0, 300), countryCode: code ? code.toUpperCase() : null };
   } catch {
     return null;
   }
 }
 
 /**
- * The address at a point. Tries the same search the address box uses, which
- * knows streets and places; away from those it finds nothing, so then the
- * geocoder names the town, region or country instead.
+ * The address and country at a point. Tries the same search the address box
+ * uses, which knows streets and places; away from those it finds nothing, so
+ * then the geocoder names the town, region or country instead.
  */
-async function addressAt(point: Pt, token: string) {
+async function placeAt(point: Pt, token: string): Promise<Place> {
   return (
-    (await reverseName("https://api.mapbox.com/search/searchbox/v1/reverse", point, token)) ??
-    (await reverseName("https://api.mapbox.com/search/geocode/v6/reverse", point, token)) ??
-    `Dropped pin near ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`
+    (await reverseLookup("https://api.mapbox.com/search/searchbox/v1/reverse", point, token)) ??
+    (await reverseLookup("https://api.mapbox.com/search/geocode/v6/reverse", point, token)) ??
+    { address: `Dropped pin near ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`, countryCode: null }
   );
 }
+
+/** Rides are offered only here; the server checks this too. */
+const SERVICE_COUNTRY = "US";
 
 /**
  * The real driving route on a Mapbox map. When `editable`, the rider can drag
@@ -94,6 +102,7 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
   const estimatedRef = useRef(estimated);
   const [ready, setReady] = useState(false);
   const [looking, setLooking] = useState(false);
+  const [outside, setOutside] = useState(false);
   // Read by the pin's drag handler; kept in refs so a re-render while the price
   // loads doesn't rebuild the markers and snap the pin back.
   const rideRef = useRef(ride);
@@ -171,13 +180,20 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
       .addTo(map);
     if (editable) {
       end.getElement().title = "Drag to change your drop-off";
+      end.on("dragstart", () => setOutside(false));
       end.on("dragend", async () => {
         const at = end.getLngLat();
         const point = { lat: Math.round(at.lat * 1e5) / 1e5, lng: Math.round(at.lng * 1e5) / 1e5 };
         setLooking(true);
-        const address = await addressAt(point, token);
+        const place = await placeAt(point, token);
         setLooking(false);
-        rideRef.current?.update({ destination: address, destinationLat: String(point.lat), destinationLng: String(point.lng), via: null });
+        if (place.countryCode !== SERVICE_COUNTRY) {
+          // Outside the US (or in open water): put the pin back where it was.
+          end.setLngLat([destination.lng, destination.lat]);
+          setOutside(true);
+          return;
+        }
+        rideRef.current?.update({ destination: place.address, destinationLat: String(point.lat), destinationLng: String(point.lng), via: null });
       });
     }
     markers.current = [
@@ -209,7 +225,12 @@ function LiveMap({ geometry, pickup, destination, via, editable = false, estimat
           )}
         </p>
       )}
-      {editable && <p className="text-xs text-muted-foreground">Drag the green pin to change your drop-off. The route and prices update to match.</p>}
+      {outside && (
+        <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs">
+          We only offer rides within the United States. Drop the pin inside the US.
+        </p>
+      )}
+      {editable && <p className="text-xs text-muted-foreground">Drag the green pin to change your drop-off anywhere in the US. The route and prices update to match.</p>}
     </div>
   );
 }
