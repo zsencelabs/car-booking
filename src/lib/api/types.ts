@@ -51,8 +51,19 @@ export type Quote = {
   quoteToken: string;
 };
 
+export type QuoteRoute = {
+  distanceMiles: number;
+  distanceKm: number;
+  durationMinutes: number;
+  roundTrip: boolean;
+  /** Stops the route goes through, in order. */
+  via: { lat: number; lng: number }[];
+  /** The driving path as [lng, lat] pairs. */
+  geometry: [number, number][];
+};
+
 export type QuoteResponse = {
-  route: { distanceMiles: number; distanceKm: number; durationMinutes: number; roundTrip: boolean };
+  route: QuoteRoute;
   expiresAt: string;
   quotes: Quote[];
 };

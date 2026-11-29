@@ -25,16 +25,36 @@ const DERIVED = new Set(["pickup", "pickupLat", "pickupLng"]);
 export function draftToParams(d: Partial<BookingDraft>) {
   const p = new URLSearchParams();
   Object.entries(d).forEach(([k, v]) => {
-    if (DERIVED.has(k)) return;
+    if (DERIVED.has(k) || k === "via" || (k === "bags" && !v)) return;
     if (v !== undefined && v !== "") p.set(k, String(v));
   });
+  if (d.via?.length) p.set("via", viaToParam(d.via));
   return p;
+}
+
+/** Stops as `lat,lng;lat,lng`, rounded to about a metre. */
+export const viaToParam = (via: { lat: number; lng: number }[]) =>
+  via.map((v) => `${v.lat.toFixed(5)},${v.lng.toFixed(5)}`).join(";");
+
+function viaFromParam(raw: string | null) {
+  if (!raw) return undefined;
+  const points = raw.split(";").slice(0, MAX_VIA).map((pair) => {
+    const [lat, lng] = pair.split(",");
+    const la = coord(lat ?? null, 90);
+    const ln = coord(lng ?? null, 180);
+    return la === undefined || ln === undefined ? null : { lat: la, lng: ln };
+  });
+  return points.length && points.every(Boolean) ? (points as { lat: number; lng: number }[]) : undefined;
 }
 
 type Params = { get(name: string): string | null };
 
 /** The largest vehicle class seats 8. */
 export const MAX_PASSENGERS = 8;
+/** The van takes 8 bags; a little headroom for oversized groups to see "no class fits". */
+export const MAX_BAGS = 10;
+/** Stops a rider can drag the route through. */
+export const MAX_VIA = 3;
 
 const TRIP_VALUES: TripType[] = ["immediate", "scheduled", "one-way", "round-trip"];
 const isTripType = (v: string | null): v is TripType => TRIP_VALUES.includes(v as TripType);
@@ -55,6 +75,7 @@ export function draftFromParams(p: Params): BookingDraft {
   const date = p.get("date") ?? "";
   const time = p.get("time") ?? "";
   const passengers = Math.trunc(Number(p.get("passengers") ?? 1));
+  const bags = Math.trunc(Number(p.get("bags") ?? 0));
   // Pickups are airports only, so a pickup typed into the URL is ignored.
   const airport = airportByCode(p.get("pickupCode"));
   return {
@@ -70,6 +91,8 @@ export function draftFromParams(p: Params): BookingDraft {
     at: isIso(p.get("at")) ? p.get("at")! : undefined,
     tripType: isTripType(tripType) ? (tripType === "one-way" ? "scheduled" : tripType) : "scheduled",
     passengers: Number.isFinite(passengers) ? Math.min(Math.max(passengers, 1), MAX_PASSENGERS) : 1,
+    bags: Number.isFinite(bags) ? Math.min(Math.max(bags, 0), MAX_BAGS) : 0,
+    via: viaFromParam(p.get("via")),
     categoryId: isCategoryId(categoryId) ? categoryId : undefined,
   };
 }

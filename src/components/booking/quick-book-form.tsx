@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { draftFromParams, draftToParams, MAX_PASSENGERS, TRIP_TYPES } from "@/lib/booking";
 import { AddressInput, addressProblem, type PlaceValue } from "./address-input";
 import { AirportSelect } from "./airport-select";
+import { StepButton } from "./step-button";
 import { airportAddress, type Airport } from "@/lib/airports";
 import type { BookingDraft, TripType } from "@/types";
 
@@ -303,17 +304,6 @@ function BarSegment({ id, label, marker, invalid, className, children }: {
         {children}
       </div>
     </div>
-  );
-}
-
-function StepButton({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button" aria-label={label} disabled={disabled} onClick={onClick}
-      className="grid size-8 place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
-    >
-      {children}
-    </button>
   );
 }
 

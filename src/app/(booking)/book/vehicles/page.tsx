@@ -6,6 +6,8 @@ import { Briefcase, CarFront, Users } from "lucide-react";
 import { BookingSkeleton } from "@/components/booking/booking-skeleton";
 import { BookingStepper } from "@/components/booking/booking-stepper";
 import { BookingSummary } from "@/components/booking/booking-summary";
+import { PendingDim, RideUpdateProvider } from "@/components/booking/ride-update";
+import { TripNeeds } from "@/components/booking/trip-needs";
 import { buttonVariants } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/server";
 import type { QuoteResponse } from "@/lib/api/types";
@@ -37,11 +39,14 @@ async function VehiclesPageContent({ searchParams }: Pick<PageProps<"/book/vehic
   return (
     <div className="mx-auto max-w-site space-y-8 px-4 py-10">
       <BookingStepper current={2} />
+      <RideUpdateProvider query={draftToParams(draft).toString()}>
       <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
         <div className="space-y-4">
           <h1 className="text-3xl font-semibold tracking-tight">Choose your vehicle</h1>
+          <TripNeeds key={`${draft.passengers}-${draft.bags ?? 0}`} passengers={draft.passengers} bags={draft.bags ?? 0} />
+          <PendingDim>
           {problem && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm">{problem}</p>}
-          {priced && quotes.length === 0 && <p className="rounded-xl border bg-card p-6 text-muted-foreground">No vehicle class fits {draft.passengers} passengers. Try splitting into two bookings.</p>}
+          {priced && quotes.length === 0 && <p className="rounded-xl border bg-card p-6 text-muted-foreground">No vehicle class fits {draft.passengers} {draft.passengers === 1 ? "passenger" : "passengers"} and {draft.bags ?? 0} {draft.bags === 1 ? "bag" : "bags"}. Try fewer bags, or split into two bookings.</p>}
           {quotes.map((q) => {
             const href = `/book/review?${draftToParams({ ...draft, categoryId: q.categoryId }).toString()}`;
             const picked = q.categoryId === draft.categoryId;
@@ -62,11 +67,13 @@ async function VehiclesPageContent({ searchParams }: Pick<PageProps<"/book/vehic
               </div>
             );
           })}
-          {priced && quotes.length > 0 && <p className="text-xs text-muted-foreground">Upfront prices from dropoff, held for 15 minutes.</p>}
+          {priced && quotes.length > 0 && <p className="text-xs text-muted-foreground">Upfront prices from dropoff for this route, held for 15 minutes.</p>}
+          </PendingDim>
           <Link href={edit} className="inline-block text-sm text-muted-foreground underline underline-offset-4">Edit ride details</Link>
         </div>
-        <BookingSummary draft={draft} route={priced?.route} />
+        <BookingSummary draft={draft} route={priced?.route} editable />
       </div>
+      </RideUpdateProvider>
     </div>
   );
 }

@@ -61,6 +61,10 @@ export interface BookingDraft {
   at?: string;
   tripType: TripType;
   passengers: number;
+  /** Bags the group brings; only classes with room for them are offered. */
+  bags?: number;
+  /** Points the rider dragged the route through, in order. */
+  via?: { lat: number; lng: number }[];
   categoryId?: string;
 }
 

@@ -18,6 +18,8 @@ export function getQuotes(draft: Routed, categoryId?: string) {
       timing,
       tripType,
       passengers: draft.passengers,
+      luggage: draft.bags ?? 0,
+      via: draft.via ?? [],
       ...(timing === "SCHEDULED" && { scheduledAt: draft.at }),
       ...(categoryId && { categoryId }),
     },
