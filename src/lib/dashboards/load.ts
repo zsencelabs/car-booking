@@ -256,7 +256,7 @@ async function driver(tz: string): Promise<DashboardConfig> {
 
 function providerNotice(p: Provider) {
   if (p.verificationStatus === "PENDING") return "Your company is in review. You can add vehicles and invite drivers now; rides start once we approve the company and each vehicle.";
-  if (p.verificationStatus === "REJECTED") return `Your company wasn't approved${p.verificationNote ? `: ${p.verificationNote}` : "."} Contact support.`;
+  if (p.verificationStatus === "REJECTED") return `Your company wasn't approved${p.verificationNote ? `: ${p.verificationNote.replace(/[.!]?$/, ".")}` : "."} Fix your details under Company and save to send it for review again.`;
   if (p.verificationStatus === "SUSPENDED") return `Your company is suspended${p.verificationNote ? `: ${p.verificationNote}` : "."} Contact support.`;
   return undefined;
 }
@@ -297,7 +297,7 @@ async function provider(tz: string): Promise<DashboardConfig> {
     .sort((a, b) => Number(!!b.due?.expired) - Number(!!a.due?.expired) || Number(!!b.due) - Number(!!a.due));
   const needPapers = papers.filter((p) => p.due).length;
   const papersNotice = needPapers
-    ? `${needPapers} ${needPapers === 1 ? "vehicle needs" : "vehicles need"} new registration or insurance papers. Update them under Papers.`
+    ? `${needPapers} ${needPapers === 1 ? "vehicle needs" : "vehicles need"} new registration or insurance papers. Update them under Papers in the menu.`
     : undefined;
   const notice = [providerNotice(company), papersNotice].filter(Boolean).join(" ") || undefined;
   const dueOf = new Map(papers.map((p) => [p.id, p.due]));
@@ -415,15 +415,23 @@ async function provider(tz: string): Promise<DashboardConfig> {
       company: {
         title: company.displayName, text: "Your company profile and driver pay.", notice,
         stats: [{ k: VERIFICATION[company.verificationStatus], v: "verification" }, { k: percent === null ? "Not set" : `${percent}%`, v: "default driver pay" }, { k: String(vehicles.length), v: "vehicles" }],
-        forms: [{ type: "compensation", percent }],
+        forms: [
+          {
+            type: "company", status: company.verificationStatus,
+            values: {
+              displayName: company.displayName, legalName: company.legalName ?? "", ein: company.ein ?? "", addressLine: company.addressLine ?? "",
+              city: company.city ?? "", state: company.state ?? "", postalCode: company.postalCode ?? "", phone: company.phone ?? "",
+            },
+          },
+          { type: "compensation", percent },
+        ],
         sections: [{
-          title: "Details",
-          rows: [
-            { id: "legal", title: "Legal name", meta: company.legalName ?? "Not added" },
-            { id: "ein", title: "EIN", meta: company.ein ?? "Not added" },
-            { id: "address", title: "Address", meta: company.addressLine ? `${company.addressLine}, ${company.city}, ${company.state} ${company.postalCode}` : "Not added" },
-            { id: "phone", title: "Phone", meta: company.phone ?? "Not added" },
-          ],
+          title: "Vehicle registration and insurance",
+          rows: [{
+            id: "papers", href: "/dashboard/provider?view=papers", title: "Update vehicle papers",
+            meta: `${papers.filter((p) => p.due?.expired).length} expired · ${papers.filter((p) => p.due && !p.due.expired).length} due within ${PAPERS_WARN_DAYS} days`,
+            status: papers.some((p) => p.due?.expired) ? "Expired" : undefined,
+          }],
         }],
       },
     },

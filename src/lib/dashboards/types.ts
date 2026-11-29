@@ -38,6 +38,11 @@ export type PapersVehicle = {
   due: { label: string; expired: boolean } | null;
 };
 
+/** The company's registration details, as the Company form edits them. */
+export type CompanyValues = {
+  displayName: string; legalName: string; ein: string; addressLine: string; city: string; state: string; postalCode: string; phone: string;
+};
+
 /** Forms a panel can show. */
 export type PanelForm =
   | { type: "invite" }
@@ -46,6 +51,7 @@ export type PanelForm =
   | { type: "compensation"; percent: number | null }
   | { type: "license"; licenseNumber: string; licenseState: string; licenseExpiresAt: string }
   | { type: "papers"; vehicles: PapersVehicle[] }
+  | { type: "company"; values: CompanyValues; status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED" }
   | { type: "vehicle"; categories: { id: string; name: string; passengers: number }[] }
   | { type: "pricing"; categories: PricingCategory[] };
 

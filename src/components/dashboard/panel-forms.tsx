@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, setDriverPay, updateLicense, updatePricing, type Result } from "@/lib/dashboards/actions";
-import type { PanelForm, PapersVehicle, PricingCategory } from "@/lib/dashboards/types";
+import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, setDriverPay, updateLicense, updatePricing, type Result } from "@/lib/dashboards/actions";
+import type { CompanyValues, PanelForm, PapersVehicle, PricingCategory } from "@/lib/dashboards/types";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -262,6 +262,51 @@ function PapersCard({ vehicle: v }: { vehicle: PapersVehicle }) {
   );
 }
 
+const COMPANY_FIELDS: { name: keyof CompanyValues; label: string; placeholder?: string; span?: boolean; upper?: boolean }[] = [
+  { name: "displayName", label: "Company name (shown to riders)" },
+  { name: "legalName", label: "Legal name", placeholder: "As registered with the state" },
+  { name: "ein", label: "EIN", placeholder: "12-3456789" },
+  { name: "phone", label: "Phone", placeholder: "+12025550123" },
+  { name: "addressLine", label: "Street address", span: true },
+  { name: "city", label: "City" },
+  { name: "state", label: "State", placeholder: "DC", upper: true },
+  { name: "postalCode", label: "ZIP code" },
+];
+
+function CompanyForm({ values, status }: { values: CompanyValues; status: string }) {
+  const { pending, error, fields, submit } = useSubmit();
+  return (
+    <section className={cn(card, status === "REJECTED" && "ring-destructive/40")}>
+      <h2 className="text-[15px] font-semibold tracking-tight">Company registration</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {status === "REJECTED"
+          ? "Correct your details and save to send the company for review again."
+          : "Changing the legal name or EIN after approval sends the company back for review."}
+      </p>
+      <form
+        className="mt-4 grid gap-3 sm:grid-cols-2"
+        onSubmit={(e) => { e.preventDefault(); submit(() => updateCompany(Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>), status === "REJECTED" ? "Details saved and sent for review" : "Details saved"); }}
+      >
+        {COMPANY_FIELDS.map((f) => (
+          <div key={f.name} className={cn("space-y-1.5", f.span && "sm:col-span-2")}>
+            <Label htmlFor={`c-${f.name}`}>{f.label}</Label>
+            <Input
+              id={`c-${f.name}`} name={f.name} defaultValue={values[f.name]} placeholder={f.placeholder}
+              maxLength={f.name === "state" ? 2 : undefined} disabled={status === "SUSPENDED"}
+              aria-invalid={!!fields[f.name]} className={cn("h-9", f.upper && "uppercase")}
+            />
+            {fields[f.name] && <p className="text-xs text-destructive">{fields[f.name]}</p>}
+          </div>
+        ))}
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <Button type="submit" disabled={pending || status === "SUSPENDED"}>{pending && <Loader2 aria-hidden className="size-4 animate-spin" />}Save details</Button>
+          <Problem text={error} />
+        </div>
+      </form>
+    </section>
+  );
+}
+
 function PapersForm({ vehicles }: { vehicles: PapersVehicle[] }) {
   if (!vehicles.length) return <section className={card}><p className="text-sm text-muted-foreground">No vehicles yet. Add one under Add vehicle.</p></section>;
   return <div className="grid gap-5 lg:grid-cols-2">{vehicles.map((v) => <PapersCard key={v.id} vehicle={v} />)}</div>;
@@ -413,6 +458,7 @@ export function PanelForms({ forms }: { forms: PanelForm[] }) {
           case "compensation": return <CompensationForm key="compensation" percent={f.percent} />;
           case "vehicle": return <VehicleForm key="vehicle" categories={f.categories} />;
           case "pricing": return <PricingForm key="pricing" categories={f.categories} />;
+          case "company": return <CompanyForm key="company" values={f.values} status={f.status} />;
           case "papers": return <PapersForm key="papers" vehicles={f.vehicles} />;
           case "license": return <LicenseForm key="license" licenseNumber={f.licenseNumber} licenseState={f.licenseState} licenseExpiresAt={f.licenseExpiresAt} />;
         }

@@ -155,6 +155,28 @@ export async function addVehicle(values: Record<string, string>): Promise<Result
   return run(() => api("/providers/me/vehicles", { method: "POST", body: parsed.data }), "provider");
 }
 
+const companySchema = z.object({
+  displayName: z.string().trim().min(2, "At least 2 characters").max(200),
+  legalName: z.string().trim().min(2, "At least 2 characters").max(200),
+  ein: z.string().trim().regex(/^\d{2}-?\d{7}$/, "EIN as 12-3456789"),
+  addressLine: z.string().trim().min(3, "Enter the street address").max(200),
+  city: z.string().trim().min(2, "Enter the city").max(100),
+  state: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "2-letter state"),
+  postalCode: z.string().trim().regex(/^\d{5}(-\d{4})?$/, "US ZIP code"),
+  phone: z.string().trim().regex(/^\+[1-9]\d{6,14}$/, "Use +1 then the number, e.g. +12025550123"),
+}).partial();
+
+/** Updates the company's registration details. Empty fields are left as they are. */
+export async function updateCompany(values: Record<string, string>): Promise<Result> {
+  const denied = await signedIn("provider");
+  if (denied) return denied;
+  const filled = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim() !== ""));
+  const parsed = companySchema.safeParse(filled);
+  if (!parsed.success) return { ok: false, error: "Please check the highlighted fields.", fields: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])) };
+  if (!Object.keys(parsed.data).length) return { ok: false, error: "Fill in at least one field." };
+  return run(() => api("/providers/me", { method: "PATCH", body: parsed.data }), "provider");
+}
+
 const futureDay = (what: string) =>
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the expiry date")
     .refine((v) => v > new Date().toISOString().slice(0, 10), `${what} expiry must be a future date`);
