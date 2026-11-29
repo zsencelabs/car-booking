@@ -3,8 +3,8 @@ import { airportAddress, airportByCode } from "@/lib/airports";
 
 /** How the ride form offers timing and direction. "one-way" is kept for older links and means a scheduled one-way ride. */
 export const TRIP_TYPES: { value: TripType; label: string }[] = [
-  { value: "immediate", label: "Ride now" },
   { value: "scheduled", label: "Schedule" },
+  { value: "immediate", label: "Ride now" },
   { value: "round-trip", label: "Round trip" },
 ];
 
@@ -68,7 +68,7 @@ export function draftFromParams(p: Params): BookingDraft {
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
     time: /^\d{2}:\d{2}$/.test(time) ? time : "12:00",
     at: isIso(p.get("at")) ? p.get("at")! : undefined,
-    tripType: isTripType(tripType) ? (tripType === "one-way" ? "scheduled" : tripType) : "immediate",
+    tripType: isTripType(tripType) ? (tripType === "one-way" ? "scheduled" : tripType) : "scheduled",
     passengers: Number.isFinite(passengers) ? Math.min(Math.max(passengers, 1), MAX_PASSENGERS) : 1,
     categoryId: isCategoryId(categoryId) ? categoryId : undefined,
   };
