@@ -29,6 +29,10 @@ function boundsOf(points: [number, number][]): [[number, number], [number, numbe
   return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
 }
 
+/** Same route or not, by content: each re-quote sends a new array for the same path. */
+const routeKey = (g: [number, number][] | undefined) =>
+  g && g.length >= 2 ? `${g.length}:${g[0].join(",")}:${g[g.length - 1].join(",")}` : "";
+
 const lineData = (geometry: [number, number][] | undefined) => ({
   type: "FeatureCollection" as const,
   features: geometry && geometry.length >= 2
@@ -243,19 +247,20 @@ function LiveMap({ geometry, pickup, destination, via = [], editable = false, es
     map.setStyle(styleFor(dark));
   }, [resolvedTheme, ready]);
 
-  // Redraw the line when a new route arrives.
+  // Redraw the line when a different route arrives.
+  const lineKey = routeKey(geometry);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    (map.getSource("route") as GeoJSONSource | undefined)?.setData(lineData(geometry));
+    (map.getSource("route") as GeoJSONSource | undefined)?.setData(lineData(latest.current.geometry));
     // A straight-line estimate is drawn dashed, so it isn't mistaken for the road route.
     map.setPaintProperty("route-line", "line-dasharray", estimated ? [1, 2] : undefined);
-  }, [geometry, estimated, ready]);
+  }, [lineKey, estimated, ready]);
 
   // Frame the new route, or the places chosen so far, when they change.
   const hasRoute = !!geometry && geometry.length >= 2;
-  const frameKey = hasRoute ? geometry : points.map((p) => `${p.lat},${p.lng}`).join(";");
-  const framed = useRef<unknown>(frameKey);
+  const frameKey = hasRoute ? lineKey : points.map((p) => `${p.lat},${p.lng}`).join(";");
+  const framed = useRef(frameKey);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || framed.current === frameKey) return;
@@ -302,7 +307,8 @@ function LiveMap({ geometry, pickup, destination, via = [], editable = false, es
     markers.current = next;
   }, [ready, pickup?.lat, pickup?.lng, destination?.lat, destination?.lng, viaKey, editable]); // eslint-disable-line react-hooks/exhaustive-deps -- keyed on the coordinates
 
-  const busy = looking || (ride?.pending ?? false);
+  // Passenger or bag changes re-price but keep the route, so the map stays put.
+  const busy = looking || (ride?.routePending ?? false);
   return (
     <div className="space-y-2">
       <div className={cn("relative aspect-[4/3] w-full overflow-hidden rounded-2xl border bg-muted transition-shadow", outside && "border-destructive ring-2 ring-destructive/40")}>

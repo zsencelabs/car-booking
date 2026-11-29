@@ -1,10 +1,17 @@
 "use client";
 
-import { createContext, useContext, useTransition } from "react";
+import { createContext, useContext, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-type RideUpdate = { pending: boolean; update: (changes: Record<string, string | null>) => void; retry: () => void };
+type RideUpdate = {
+  pending: boolean;
+  /** Only while a change to the route itself (drop-off, stops) is loading. */
+  routePending: boolean;
+  update: (changes: Record<string, string | null>) => void; retry: () => void };
+
+/** Params that change the route, not just the price. */
+const ROUTE_KEYS = new Set(["destination", "destinationLat", "destinationLng", "via", "pickupCode"]);
 
 const Ctx = createContext<RideUpdate | null>(null);
 
@@ -13,7 +20,9 @@ export function RideUpdateProvider({ query, children }: { query: string; childre
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
+  const [kind, setKind] = useState<"route" | "other">("other");
   const update = (changes: Record<string, string | null>) => {
+    setKind(Object.keys(changes).some((k) => ROUTE_KEYS.has(k)) ? "route" : "other");
     const p = new URLSearchParams(query);
     for (const [k, v] of Object.entries(changes)) {
       if (v === null || v === "") p.delete(k);
@@ -21,8 +30,11 @@ export function RideUpdateProvider({ query, children }: { query: string; childre
     }
     startTransition(() => router.replace(`${pathname}?${p.toString()}`, { scroll: false }));
   };
-  const retry = () => startTransition(() => router.refresh());
-  return <Ctx value={{ pending, update, retry }}>{children}</Ctx>;
+  const retry = () => {
+    setKind("route");
+    startTransition(() => router.refresh());
+  };
+  return <Ctx value={{ pending, routePending: pending && kind === "route", update, retry }}>{children}</Ctx>;
 }
 
 /** Null outside a provider, e.g. on the review page where the ride is read-only. */
