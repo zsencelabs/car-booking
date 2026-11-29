@@ -141,13 +141,17 @@ function driverNotice(profile: DriverProfile) {
 
 async function driver(tz: string): Promise<DashboardConfig> {
   const [board, active, past, profile, invitations] = await Promise.all([
-    api<{ canAcceptJobs: boolean; jobs: Job[] }>("/jobs"),
+    api<{ canAcceptJobs: boolean; jobs: Job[]; blockers?: string[]; classes?: { id: string; name: string; seats: number }[] }>("/jobs"),
     api<Page<Booking>>("/jobs/mine", { query: { scope: "active", limit: 100 } }),
     api<Page<Booking>>("/jobs/mine", { query: { scope: "past", limit: 100 } }),
     api<DriverProfile>("/drivers/me"),
     api<DriverInvitation[]>("/drivers/me/invitations"),
   ]);
-  const notice = driverNotice(profile);
+  // The API names exactly what stops this driver seeing jobs; fall back to the profile check.
+  const blockers = board.blockers ?? [];
+  const notice = blockers.length ? `You can't see jobs yet. ${blockers.join(" ")}` : driverNotice(profile);
+  const classNames = (board.classes ?? []).map((c) => c.name);
+  const classList = classNames.length > 1 ? `${classNames.slice(0, -1).join(", ")} and ${classNames.at(-1)}` : classNames[0];
 
   const items: WorkItem[] = board.jobs.map((j) => ({
     id: j.id,
@@ -196,11 +200,21 @@ async function driver(tz: string): Promise<DashboardConfig> {
       { id: "fleets", label: "Fleets", icon: "building" },
     ],
     workspace: {
-      noun: "jobs available", priceLabel: "Estimated pay", closestLabel: "Shortest trip", items, notice,
+      // The empty state already lists the blockers, so the notice would repeat them.
+      noun: "jobs available", priceLabel: "Estimated pay", closestLabel: "Shortest trip", items, notice: blockers.length ? undefined : notice,
       filters: [{ key: "Ride type", label: "Ride type", kind: "checks" }, { key: "Class", label: "Vehicle class", kind: "checks" }, { key: "Company", label: "Fleet", kind: "checks" }],
       empty: board.canAcceptJobs
-        ? { title: "No open jobs right now", text: "New rides that fit your vehicles show up here. Check back soon." }
-        : { title: "You can't take jobs yet", text: notice ?? "You need an approved profile and an approved vehicle.", href: "/dashboard/driver?view=profile", cta: "See your profile" },
+        ? {
+            title: classList ? `No open ${classList} rides right now` : "No open jobs right now",
+            text: classList
+              ? `You only see rides booked in the class of car you drive (${classList}) that fit its seats and bags. New ones show up here.`
+              : "New rides that fit your vehicles show up here. Check back soon.",
+          }
+        : {
+            title: "You can't see jobs yet",
+            text: blockers.length ? blockers.map((b) => `• ${b}`).join("\n") : notice ?? "You need an approved profile and an approved vehicle.",
+            href: "/dashboard/driver?view=profile", cta: "See your profile",
+          },
     },
     panels: {
       mine: {

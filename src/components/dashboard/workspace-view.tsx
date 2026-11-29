@@ -101,7 +101,7 @@ export function WorkspaceView({ workspace }: { workspace: WorkspaceData }) {
         <div className="grid place-items-center rounded-2xl bg-card px-6 py-20 text-center ring-1 ring-foreground/5">
           <Inbox aria-hidden className="mb-3 size-7 text-muted-foreground" />
           <h1 className="font-semibold">{empty.title}</h1>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">{empty.text}</p>
+          <p className="mt-1 max-w-md whitespace-pre-line text-sm text-muted-foreground">{empty.text}</p>
           {empty.href && <Link href={empty.href} className={cn(buttonVariants(), "mt-5 rounded-full px-5")}>{empty.cta}</Link>}
         </div>
       </div>
