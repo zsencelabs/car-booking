@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, Clock } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -23,9 +23,9 @@ export function formatTimeLabel(value?: string) {
 
 /**
  * Themed time picker: a popover list of 15-minute slots. `value` is `HH:mm`.
- * Slots before `minTime` are disabled, such as earlier today.
+ * Only slots from `minTime` on are listed, such as the rest of today.
  */
-export function TimePicker({ id, value, onChange, minTime, placeholder = "Select a time", invalid, variant = "field" }: {
+export function TimePicker({ id, value, onChange, minTime, placeholder = "Select a time", invalid, variant = "field", popoverClassName }: {
   id: string;
   value?: string;
   onChange: (value: string) => void;
@@ -34,52 +34,42 @@ export function TimePicker({ id, value, onChange, minTime, placeholder = "Select
   invalid?: boolean;
   /** `bare` drops the border and icons, for a trigger sitting inside a labelled segment of its own. */
   variant?: "field" | "bare";
+  /** Extra classes for the popup, e.g. `dark` when the trigger sits in a dark-themed section. */
+  popoverClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
   const label = formatTimeLabel(value);
-  const enabled = (slot: string) => !minTime || slot >= minTime;
+  const slots = minTime ? SLOTS.filter((slot) => slot >= minTime) : SLOTS;
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
-    if (next) {
-      const current = value ? SLOTS.indexOf(value) : -1;
-      setActive(current >= 0 && enabled(SLOTS[current]) ? current : SLOTS.findIndex(enabled));
-    }
+    if (next) setActive(Math.max(0, value ? slots.indexOf(value) : -1));
   }
 
-  // Bring the highlighted slot into view: centred on open, then just enough while moving with the keys.
-  const centred = useRef(false);
+  // Centre the chosen slot when the popup mounts (it renders in a portal, so this runs as a ref callback).
+  // Stable, so it runs only when the list mounts, not on every hover re-render.
+  const placeList = useCallback((list: HTMLDivElement | null) => {
+    listRef.current = list;
+    const el = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (list && el) list.scrollTop = el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2;
+  }, []);
+
+  // Then keep the keyboard-highlighted slot in view as it moves.
   useEffect(() => {
-    if (!open) { centred.current = false; return; }
-    const list = listRef.current;
-    const el = list?.querySelector<HTMLElement>(`[data-index="${active}"]`);
-    if (!list || !el) return;
-    if (!centred.current) {
-      list.scrollTop = el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2;
-      centred.current = true;
-    } else {
-      el.scrollIntoView({ block: "nearest" });
-    }
-  }, [open, active]);
+    if (open && active >= 0) document.getElementById(`${id}-slot-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, active, id]);
 
   function pick(slot: string) {
     onChange(slot);
     setOpen(false);
   }
 
-  function move(dir: 1 | -1) {
-    setActive((a) => {
-      for (let i = a + dir; i >= 0 && i < SLOTS.length; i += dir) if (enabled(SLOTS[i])) return i;
-      return a;
-    });
-  }
-
   function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); pick(SLOTS[active]); }
+    if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, slots.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+    else if (e.key === "Enter" && slots[active]) { e.preventDefault(); pick(slots[active]); }
   }
 
   return (
@@ -105,19 +95,21 @@ export function TimePicker({ id, value, onChange, minTime, placeholder = "Select
         )}
       </PopoverTrigger>
 
-      <PopoverContent align="start" sideOffset={8} initialFocus={listRef} className="w-44 rounded-2xl p-1.5">
+      <PopoverContent align="start" sideOffset={8} initialFocus={listRef} className={cn("w-44 rounded-2xl p-1.5", popoverClassName)}>
         <div
-          ref={listRef}
+          ref={placeList}
           tabIndex={-1}
           role="listbox"
           aria-label="Pickup time"
           aria-activedescendant={active >= 0 ? `${id}-slot-${active}` : undefined}
           onKeyDown={onKeyDown}
-          className="max-h-64 overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative max-h-64 overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {SLOTS.map((slot, i) => {
+          {slots.length === 0 && (
+            <p className="px-3 py-2 text-sm text-muted-foreground">No times left today. Pick another date.</p>
+          )}
+          {slots.map((slot, i) => {
             const selected = slot === value;
-            const disabled = !enabled(slot);
             return (
               <div
                 key={slot}
@@ -125,12 +117,10 @@ export function TimePicker({ id, value, onChange, minTime, placeholder = "Select
                 data-index={i}
                 role="option"
                 aria-selected={selected}
-                aria-disabled={disabled}
-                onMouseDown={(e) => { e.preventDefault(); if (!disabled) pick(slot); }}
-                onMouseEnter={() => !disabled && setActive(i)}
+                onMouseDown={(e) => { e.preventDefault(); pick(slot); }}
+                onMouseEnter={() => setActive(i)}
                 className={cn(
-                  "cursor-pointer rounded-lg px-3 py-2 text-sm tabular-nums transition-colors",
-                  disabled && "cursor-default opacity-30",
+                  "cursor-pointer rounded-lg px-3 py-2 text-sm tabular-nums text-popover-foreground transition-colors",
                   selected ? "bg-primary font-medium text-primary-foreground" : i === active && "bg-muted",
                 )}
               >

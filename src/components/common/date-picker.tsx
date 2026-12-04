@@ -39,7 +39,7 @@ const iconButton = "grid size-9 shrink-0 place-items-center rounded-full text-mu
 const headerButton = "inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm font-semibold outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function DatePicker({
-  id, value, onChange, onBlur, ref, min, max, placeholder = "Select a date", startView = "day", rangeMessage = "That date isn't available", "aria-invalid": invalid, variant = "field",
+  id, value, onChange, onBlur, ref, min, max, placeholder = "Select a date", startView = "day", rangeMessage = "That date isn't available", "aria-invalid": invalid, variant = "field", popoverClassName,
 }: {
   id: string;
   value?: string;
@@ -54,6 +54,8 @@ export function DatePicker({
   "aria-invalid"?: boolean;
   /** `bare` drops the border and icons, for a trigger sitting inside a labelled segment of its own. */
   variant?: "field" | "bare";
+  /** Extra classes for the popup, e.g. `dark` when the trigger sits in a dark-themed section. */
+  popoverClassName?: string;
 }) {
   const selected = toDate(value);
   const [open, setOpen] = useState(false);
@@ -149,7 +151,7 @@ export function DatePicker({
         )}
       </PopoverTrigger>
 
-      <PopoverContent align="start" sideOffset={8} initialFocus={bodyRef} className="max-h-(--available-height) w-[min(20rem,calc(100vw-2rem))] gap-3 overflow-y-auto rounded-2xl p-3">
+      <PopoverContent align="start" sideOffset={8} initialFocus={bodyRef} className={cn("max-h-(--available-height) w-[min(20rem,calc(100vw-2rem))] gap-3 overflow-y-auto rounded-2xl p-3", popoverClassName)}>
         <div ref={bodyRef} tabIndex={-1} className="outline-none">
           <div className="mb-3 flex items-center justify-between gap-1">
             <button type="button" aria-label="Previous month" disabled={!canGoBack} onClick={() => setMonth(addMonths(month, -1))} className={cn(iconButton, view !== "day" && "invisible")}>

@@ -100,6 +100,11 @@ export function QuickBookForm({
     return () => cancelAnimationFrame(frame);
   }, [setDraft]);
 
+  // Never show a time that's already too soon for today: move it to the first open slot.
+  useEffect(() => {
+    if (minTime && minTime < "24:00") setDraft((d) => (d.time < minTime ? { ...d, time: minTime } : d));
+  }, [minTime, setDraft]);
+
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const res = schema.safeParse(draft);
@@ -178,11 +183,11 @@ export function QuickBookForm({
               >
                 <span aria-hidden className="mx-4 h-px bg-border md:mx-0 md:my-3 md:h-auto md:w-px" />
                 <BarSegment id="date-bar" label="Date" invalid={!!errors.date} marker={<CalendarDays className="size-4 text-muted-foreground" />} className="md:w-[11.5rem]">
-                  <DatePicker id="date-bar" variant="bare" min={minDate} max={maxDate} value={draft.date} onChange={setDate} placeholder="Choose a date" aria-invalid={!!errors.date} />
+                  <DatePicker id="date-bar" variant="bare" popoverClassName="dark" min={minDate} max={maxDate} value={draft.date} onChange={setDate} placeholder="Choose a date" aria-invalid={!!errors.date} />
                 </BarSegment>
                 <span aria-hidden className="mx-4 h-px bg-border md:mx-0 md:my-3 md:h-auto md:w-px" />
                 <BarSegment id="time-bar" label="Time" invalid={!!errors.time} marker={<Clock className="size-4 text-muted-foreground" />} className="md:w-[10.75rem]">
-                  <TimePicker id="time-bar" variant="bare" value={draft.time} minTime={minTime} onChange={(v) => set("time", v)} invalid={!!errors.time} />
+                  <TimePicker id="time-bar" variant="bare" popoverClassName="dark" value={draft.time} minTime={minTime} onChange={(v) => set("time", v)} invalid={!!errors.time} />
                 </BarSegment>
               </motion.div>
             )}
