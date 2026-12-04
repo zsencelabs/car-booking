@@ -10,7 +10,7 @@ import { CityBlocks, Highway, Traffic, Water } from "./map-art";
 import { EASE } from "./reveal";
 
 /*
- * A looping story of one dropoff ride (PRD §4.1):
+ * A looping story of one Rezerve ride (PRD §4.1):
  * request → verified driver matched → trip → charged after drop-off.
  * Map coordinates live inside a city grid rotated -14° around (300,150);
  * every route coordinate sits on a street centreline from XS / YS.

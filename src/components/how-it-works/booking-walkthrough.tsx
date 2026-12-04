@@ -149,7 +149,7 @@ export function BookingWalkthrough() {
                       transition={{ duration: 0.25 }}
                       className="truncate font-mono text-[11px] text-muted-foreground"
                     >
-                      dropoff.com<span className="text-foreground">{URLS[step]}</span>
+                      rezerve.com<span className="text-foreground">{URLS[step]}</span>
                     </motion.span>
                   </AnimatePresence>
                 </div>
@@ -157,7 +157,7 @@ export function BookingWalkthrough() {
               </div>
               {/* site nav */}
               <div className="flex items-center gap-6 border-b px-5 py-3">
-                <span className="text-sm font-semibold tracking-tight">dropoff<span className="text-brand-ink">.</span></span>
+                <span className="text-xs font-semibold uppercase tracking-[0.18em]">Rezerve</span>
                 <div className="hidden gap-4 text-[11px] text-muted-foreground @md:flex">
                   <span>Rides</span><span>Safety</span><span>Help</span>
                 </div>

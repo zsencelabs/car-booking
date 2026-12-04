@@ -14,7 +14,7 @@ export function CategoryCard({ category, className }: { category: VehicleCategor
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <a
-          href={`https://unsplash.com/@${category.photoCredit.username}?utm_source=dropoff&utm_medium=referral`}
+          href={`https://unsplash.com/@${category.photoCredit.username}?utm_source=rezerve&utm_medium=referral`}
           target="_blank" rel="noopener noreferrer"
           className="absolute bottom-2 right-2 rounded-full bg-black/45 px-2 py-0.5 text-[10px] text-white/80 backdrop-blur hover:text-white"
         >

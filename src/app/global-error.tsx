@@ -7,7 +7,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
   return (
     <html lang="en">
       <body className="flex min-h-screen items-center justify-center bg-background p-6 font-sans text-foreground antialiased">
-        <title>Something went wrong | dropoff</title>
+        <title>Something went wrong | Rezerve</title>
         <div className="max-w-md text-center">
           <h1 className="text-2xl font-semibold">Something went wrong</h1>
           <p className="mt-3 text-muted-foreground">The site hit an unexpected problem. Please try again.</p>

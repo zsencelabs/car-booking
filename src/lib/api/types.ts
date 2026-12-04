@@ -1,4 +1,4 @@
-/** Shapes the dropoff API returns. Money is in integer cents; dates are ISO strings. */
+/** Shapes the Rezerve API returns. Money is in integer cents; dates are ISO strings. */
 
 export type ApiRole = "CUSTOMER" | "DRIVER" | "PROVIDER" | "ADMIN";
 export type VerificationStatus = "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";

@@ -39,9 +39,9 @@ export function WhyDropoff() {
       <div className="mx-auto max-w-site px-4">
         <div className="mb-14 grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-16">
           <div>
-            <p className="eyebrow mb-5">04 — Why dropoff</p>
+            <p className="eyebrow mb-5">04 — Why Rezerve</p>
             <h2 className="display text-4xl md:text-6xl">
-              <MaskLines lines={["Why users", <span key="b" className="text-muted-foreground">choose dropoff.</span>]} />
+              <MaskLines lines={["Why users", <span key="b" className="text-muted-foreground">choose Rezerve.</span>]} />
             </h2>
           </div>
           <p className="max-w-lg text-muted-foreground">

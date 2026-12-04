@@ -71,7 +71,7 @@ export function AuthShell({ eyebrow, headline, accent, text, variant = "rider", 
           </div>
 
           <div className="flex h-full flex-col gap-8 p-6 lg:justify-between lg:p-10 xl:p-14">
-            <Logo />
+            <Logo variant="crest" />
 
             <div>
               <p className="eyebrow mb-4 inline-flex items-center gap-3 lg:mb-6">

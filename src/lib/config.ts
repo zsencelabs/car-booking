@@ -1,6 +1,6 @@
 /** Single source of truth for brand + navigation. Rename the brand here only. */
 export const BRAND = {
-  name: "dropoff",
+  name: "Rezerve",
   tagline: "Book reliable rides from verified drivers and fleets.",
   supportEmail: "support@example.com",
   supportPhone: "+1 (555) 010-0100",

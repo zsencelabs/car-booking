@@ -75,7 +75,7 @@ async function toError(res: Response): Promise<ApiError> {
 }
 
 /**
- * Calls the dropoff API from the server with the signed-in user's token.
+ * Calls the Rezerve API from the server with the signed-in user's token.
  * The proxy refreshes an expired access token before any page or Server Action
  * runs, so this never refreshes on its own (a refreshed token it couldn't save
  * would end the session).
@@ -88,7 +88,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   } catch (cause) {
     // Next.js stops fetches when it finishes prerendering a page's static shell; let it handle those.
     if (cause instanceof Error && cause.message.startsWith("During prerendering")) throw cause;
-    throw new ApiError(503, "We can't reach the dropoff service right now. Please try again in a moment.", undefined, { cause });
+    throw new ApiError(503, "We can't reach the Rezerve service right now. Please try again in a moment.", undefined, { cause });
   }
   if (!res.ok) throw await toError(res);
   if (res.status === 204) return undefined as T;

@@ -77,7 +77,7 @@ async function VehiclesPageContent({ searchParams }: Pick<PageProps<"/book/vehic
               </div>
             );
           })}
-          {priced && quotes.length > 0 && <p className="text-xs text-muted-foreground">Upfront prices from dropoff for this route, held for 15 minutes.</p>}
+          {priced && quotes.length > 0 && <p className="text-xs text-muted-foreground">Upfront prices from Rezerve for this route, held for 15 minutes.</p>}
           </PendingDim>
           <Link href={edit} className="inline-block text-sm text-muted-foreground underline underline-offset-4">Edit ride details</Link>
         </div>
