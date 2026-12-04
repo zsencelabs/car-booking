@@ -32,6 +32,17 @@ export function AddressInput({ id, value, onChange, placeholder, invalid, inputC
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
+  // The list scrolls without a visible scrollbar, so fade the bottom edge while more is below.
+  const [moreBelow, setMoreBelow] = useState(false);
+
+  // Keep the keyboard-highlighted suggestion in view, since there's no scrollbar to show where it is.
+  useEffect(() => {
+    if (active >= 0) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, listId]);
+
+  function measure(el: HTMLUListElement | null) {
+    if (el) setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+  }
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState<string | null>(TOKEN ? null : "Address search isn't set up yet (missing Mapbox token).");
   // Created on first search, not during render.
@@ -120,7 +131,15 @@ export function AddressInput({ id, value, onChange, placeholder, invalid, inputC
       {loading && <Loader2 aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />}
       {problem && <p id={`${listId}-problem`} className="sr-only">{problem}</p>}
       {showList && (
-        <ul id={listId} role="listbox" className="absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg">
+        <ul
+          id={listId} role="listbox"
+          ref={measure}
+          onScroll={(e) => measure(e.currentTarget)}
+          className={cn(
+            "absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            moreBelow && "[mask-image:linear-gradient(to_bottom,black_80%,transparent)]",
+          )}
+        >
           {items.map((s, i) => (
             <li
               key={s.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
