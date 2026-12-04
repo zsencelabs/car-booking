@@ -3,9 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { addDays, parseISO } from "date-fns";
 import { ArrowRight, Briefcase, CalendarDays, Clock, Search, Users } from "lucide-react";
 import { z } from "zod";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/common/date-picker";
+import { TimePicker } from "@/components/common/time-picker";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { draftFromParams, draftToParams, MAX_BAGS, MAX_PASSENGERS, TRIP_TYPES } from "@/lib/booking";
@@ -44,6 +46,16 @@ const schema = z.object({
   }
 });
 
+/** Scheduled rides can be booked at most this far ahead (matches the API). */
+const MAX_AHEAD_DAYS = 90;
+
+/** The first bookable 15-minute slot today, as HH:mm ("24:00" once today is over). */
+function earliestSlotToday() {
+  const d = new Date(Date.now() + MIN_LEAD_MINUTES * 60_000);
+  const m = Math.ceil((d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60) / 15) * 15;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+
 /** Today in the visitor's timezone, as YYYY-MM-DD. */
 function localToday() {
   const d = new Date();
@@ -70,6 +82,14 @@ export function QuickBookForm({
   const setDestination = (v: PlaceValue) => setDraft((d) => ({ ...d, destination: v.address, destinationLat: v.lat, destinationLng: v.lng }));
   const scheduled = draft.tripType !== "immediate";
   const locationError = errors.pickup ?? errors.destination;
+  const minDate = today ? parseISO(today) : new Date();
+  const maxDate = addDays(minDate, MAX_AHEAD_DAYS);
+  const minTime = today && draft.date === today ? earliestSlotToday() : undefined;
+  // Moving the date to today can leave the time in the past, so bump it to the first open slot.
+  const setDate = (date: string) => setDraft((d) => {
+    const earliest = date === localToday() ? earliestSlotToday() : undefined;
+    return { ...d, date, time: earliest && d.time < earliest && earliest < "24:00" ? earliest : d.time };
+  });
 
   // Filled after mount so server and client render the same initial HTML.
   useEffect(() => {
@@ -158,11 +178,11 @@ export function QuickBookForm({
               >
                 <span aria-hidden className="mx-4 h-px bg-border md:mx-0 md:my-3 md:h-auto md:w-px" />
                 <BarSegment id="date-bar" label="Date" invalid={!!errors.date} marker={<CalendarDays className="size-4 text-muted-foreground" />} className="md:w-[11.5rem]">
-                  <input id="date-bar" type="date" min={today} value={draft.date} onChange={(e) => set("date", e.target.value)} className="w-full bg-transparent text-[15px] outline-none [color-scheme:dark]" />
+                  <DatePicker id="date-bar" variant="bare" min={minDate} max={maxDate} value={draft.date} onChange={setDate} placeholder="Choose a date" aria-invalid={!!errors.date} />
                 </BarSegment>
                 <span aria-hidden className="mx-4 h-px bg-border md:mx-0 md:my-3 md:h-auto md:w-px" />
                 <BarSegment id="time-bar" label="Time" invalid={!!errors.time} marker={<Clock className="size-4 text-muted-foreground" />} className="md:w-[10.75rem]">
-                  <input id="time-bar" type="time" value={draft.time} onChange={(e) => set("time", e.target.value)} className="w-full bg-transparent text-[15px] outline-none [color-scheme:dark]" />
+                  <TimePicker id="time-bar" variant="bare" value={draft.time} minTime={minTime} onChange={(v) => set("time", v)} invalid={!!errors.time} />
                 </BarSegment>
               </motion.div>
             )}
@@ -253,11 +273,11 @@ export function QuickBookForm({
             className="overflow-hidden"
           >
             <div className="grid grid-cols-2 gap-3 pt-0.5">
-              <Field id="date" label="Date" icon={<CalendarDays className="size-4" />} error={errors.date}>
-                <Input id="date" type="date" min={today} value={draft.date} onChange={(e) => set("date", e.target.value)} className="rounded-xl pl-9" />
+              <Field id="date" label="Date" error={errors.date}>
+                <DatePicker id="date" min={minDate} max={maxDate} value={draft.date} onChange={setDate} placeholder="Choose a date" aria-invalid={!!errors.date} />
               </Field>
-              <Field id="time" label="Time" icon={<Clock className="size-4" />} error={errors.time}>
-                <Input id="time" type="time" value={draft.time} onChange={(e) => set("time", e.target.value)} className="rounded-xl pl-9" />
+              <Field id="time" label="Time" error={errors.time}>
+                <TimePicker id="time" value={draft.time} minTime={minTime} onChange={(v) => set("time", v)} invalid={!!errors.time} />
               </Field>
             </div>
           </motion.div>
@@ -311,14 +331,11 @@ function BarSegment({ id, label, marker, invalid, className, children }: {
   );
 }
 
-function Field({ id, label, icon, error, children }: { id: string; label: string; icon: React.ReactNode; error?: string; children: React.ReactNode }) {
+function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id} className="sr-only">{label}</Label>
-      <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">{icon}</span>
-        {children}
-      </div>
+      {children}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   );
