@@ -17,7 +17,7 @@ const LEGAL = [
   { href: "/contact", label: "Contact" },
 ] as const;
 
-/** Always dark, to frame the silver crest and follow on from the dark sections above it. */
+/** Follows the site theme: white in light mode, black in dark mode. */
 export function SiteFooter() {
   const contact = [
     { icon: Mail, label: BRAND.supportEmail, href: `mailto:${BRAND.supportEmail}` },
@@ -25,9 +25,9 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="dark relative isolate mt-auto overflow-hidden border-t bg-background text-foreground">
+    <footer className="relative isolate mt-auto overflow-hidden border-t bg-background text-foreground">
       <div aria-hidden className="absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_15%_0%,color-mix(in_oklch,var(--foreground)_8%,transparent),transparent_70%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_15%_0%,color-mix(in_oklch,var(--foreground)_6%,transparent),transparent_70%)]" />
         <div className="grain absolute inset-0 opacity-[0.05]" />
       </div>
 
@@ -81,7 +81,7 @@ export function SiteFooter() {
         </div>
 
         {/* oversized wordmark, echoing the ribbon on the crest */}
-        <p aria-hidden className="pointer-events-none mt-16 select-none whitespace-nowrap text-center text-[clamp(3.5rem,14vw,12.5rem)] font-semibold uppercase leading-[0.8] tracking-[0.12em] text-foreground/[0.05] md:mt-20">
+        <p aria-hidden className="pointer-events-none mt-16 select-none whitespace-nowrap text-center text-[clamp(3.5rem,14vw,12.5rem)] font-semibold uppercase leading-[0.8] tracking-[0.12em] text-foreground/[0.06] md:mt-20">
           {BRAND.name}
         </p>
       </div>
