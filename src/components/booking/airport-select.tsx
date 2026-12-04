@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Plane } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { airportByCode, searchAirports, type Airport } from "@/lib/airports";
@@ -26,6 +26,17 @@ export function AirportSelect({ id, value, onChange, placeholder = "Pickup airpo
   const items = searchAirports(query ?? "");
   const showList = open && items.length > 0;
   const text = query ?? (selected ? `${selected.name} (${selected.code})` : "");
+  // The list scrolls without a visible scrollbar, so fade the bottom edge while more is below.
+  const [moreBelow, setMoreBelow] = useState(false);
+
+  // Keep the keyboard-highlighted airport in view, since there's no scrollbar to show where it is.
+  useEffect(() => {
+    if (active >= 0) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, listId]);
+
+  function measure(el: HTMLUListElement | null) {
+    if (el) setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+  }
 
   function pick(a: Airport) {
     onChange(a);
@@ -80,7 +91,13 @@ export function AirportSelect({ id, value, onChange, placeholder = "Pickup airpo
       {showList && (
         <ul
           id={listId} role="listbox"
-          className={cn("absolute left-0 right-0 top-full z-50 mt-1 max-h-80 min-w-[16rem] overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg", listClassName)}
+          ref={measure}
+          onScroll={(e) => measure(e.currentTarget)}
+          className={cn(
+            "absolute left-0 right-0 top-full z-50 mt-1 max-h-80 min-w-[16rem] overflow-y-auto rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            moreBelow && "[mask-image:linear-gradient(to_bottom,black_80%,transparent)]",
+            listClassName,
+          )}
         >
           {items.map((a, i) => (
             <li
