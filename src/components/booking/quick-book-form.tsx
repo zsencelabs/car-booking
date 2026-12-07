@@ -209,7 +209,7 @@ export function QuickBookForm({
           {firstError ? (
             <p role="alert" className="text-destructive">{firstError}</p>
           ) : (
-            <p className="text-muted-foreground">Pay securely when you book, and cancel before a driver accepts for a full refund.</p>
+            <p className="text-muted-foreground">Pay when you book. Full refund before a driver accepts.</p>
           )}
         </div>
       </form>
@@ -313,7 +313,7 @@ export function QuickBookForm({
         {submitLabel}
         <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
       </button>
-      <p className="text-center text-xs text-muted-foreground">Pay securely when you book, and cancel before a driver accepts for a full refund.</p>
+      <p className="text-center text-xs text-muted-foreground">Pay when you book. Full refund before a driver accepts.</p>
     </form>
   );
 }

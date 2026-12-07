@@ -192,7 +192,7 @@ export function ReadyToBook() {
                     How booking works <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                   </Link>
                 </div>
-                <span className="text-xs text-muted-foreground">Pay securely when you book, and cancel before a driver accepts for a full refund.</span>
+                <span className="text-xs text-muted-foreground">Full refund before a driver accepts.</span>
               </div>
             </div>
           </motion.div>
