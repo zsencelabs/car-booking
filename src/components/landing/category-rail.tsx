@@ -1,19 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Briefcase, User } from "lucide-react";
+import { ArrowUpRight, Briefcase, ChevronDown, User } from "lucide-react";
 import type { VehicleCategory } from "@/types";
 import { cn } from "@/lib/utils";
 import { EASE, MaskLines } from "./reveal";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 
+/** Desktop shows a separate detail card; below this width the picked row opens in place. */
+const wide = () => typeof window !== "undefined" && window.matchMedia("(min-width: 64rem)").matches;
+
 export function CategoryRail({ categories }: { categories: VehicleCategory[] }) {
   const [activeId, setActiveId] = useState(categories[0].id);
   const active = categories.find((c) => c.id === activeId) ?? categories[0];
+  const rows = useRef<Record<string, HTMLLIElement | null>>({});
+
+  // Phones: opening a lower row closes the one above, which can carry the tapped row
+  // up off the screen. Once the swap has settled, bring it back under the site header.
+  function pick(id: VehicleCategory["id"]) {
+    setActiveId(id);
+    if (wide()) return;
+    window.setTimeout(() => {
+      const el = rows.current[id];
+      if (el && el.getBoundingClientRect().top < 96) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 380);
+  }
 
   return (
     <section className="dark relative isolate overflow-hidden bg-background py-24 text-foreground md:py-32">
@@ -31,43 +46,73 @@ export function CategoryRail({ categories }: { categories: VehicleCategory[] }) 
           </Link>
         </div>
 
-        <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-16">
+          <div>
           <ul aria-label="Vehicle classes" className="border-t">
             {categories.map((c, i) => {
               const selected = c.id === activeId;
               return (
-                <li key={c.id} className="border-b">
+                <li key={c.id} ref={(el) => { rows.current[c.id] = el; }} className="scroll-mt-24 border-b md:scroll-mt-28">
                   <button
                     type="button"
                     aria-pressed={selected}
-                    onMouseEnter={() => setActiveId(c.id)}
-                    onFocus={() => setActiveId(c.id)}
-                    onClick={() => setActiveId(c.id)}
-                    className="relative flex w-full items-center gap-6 rounded-xl py-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-expanded={selected}
+                    aria-controls={`class-${c.id}`}
+                    onMouseEnter={() => { if (wide()) setActiveId(c.id); }}
+                    onFocus={() => { if (wide()) setActiveId(c.id); }}
+                    onClick={() => pick(c.id)}
+                    className="relative flex w-full items-center gap-4 rounded-xl py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-6 sm:py-5"
                   >
                     {selected && (
                       <motion.span layoutId="cat-hl" className="absolute inset-y-0 -left-4 -right-4 -z-10 rounded-xl bg-muted/60" transition={{ type: "spring", stiffness: 400, damping: 36 }} />
                     )}
-                    <span className="w-6 font-mono text-xs text-muted-foreground">0{i + 1}</span>
-                    <span aria-hidden className={cn("relative hidden h-10 w-14 shrink-0 overflow-hidden rounded-lg transition-opacity sm:block", selected ? "opacity-100" : "opacity-50")}>
+                    <span className="w-6 shrink-0 font-mono text-xs text-muted-foreground">0{i + 1}</span>
+                    <span aria-hidden className={cn("relative h-9 w-12 shrink-0 overflow-hidden rounded-lg transition-opacity sm:h-10 sm:w-14", selected ? "opacity-100" : "opacity-50")}>
                       <Image src={c.image} alt="" fill sizes="56px" className="object-cover" />
                     </span>
-                    <span className={cn("flex-1 text-3xl font-semibold tracking-tight transition-colors md:text-4xl", selected ? "text-foreground" : "text-muted-foreground/60")}>
+                    <span className={cn("min-w-0 flex-1 truncate text-2xl font-semibold tracking-tight transition-colors sm:text-3xl md:text-4xl", selected ? "text-foreground" : "text-muted-foreground/60")}>
                       {c.name}
                     </span>
                     <span className="hidden font-mono text-sm text-muted-foreground sm:block">base {usd(c.baseFare)}</span>
-                    <span className={cn("font-mono text-xs transition-colors", selected ? "text-primary" : "text-muted-foreground")}>{c.eta}</span>
+                    <span className={cn("shrink-0 font-mono text-xs transition-colors", selected ? "text-primary" : "text-muted-foreground")}>{c.eta}</span>
+                    <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-300 lg:hidden", selected && "rotate-180 text-foreground")} />
                   </button>
+
+                  {/* Phones and tablets: the picked class opens right here, so its car is on screen. */}
+                  <AnimatePresence initial={false}>
+                    {selected && (
+                      <motion.div
+                        id={`class-${c.id}`}
+                        key="details"
+                        className="overflow-hidden lg:hidden"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.35, ease: EASE }}
+                      >
+                        <div className="pb-6 pt-2">
+                          <div className="overflow-hidden rounded-2xl border bg-card">
+                            <ClassPhoto category={c} sizes="(min-width: 1024px) 1px, 100vw" />
+                            <div className="p-5 pt-1">
+                              <ClassDetails category={c} />
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </li>
               );
             })}
           </ul>
+          <p className="mt-4 text-xs text-muted-foreground lg:hidden">{NOTE}</p>
+          </div>
 
-          <div className="lg:sticky lg:top-32 lg:self-start">
+          <div className="hidden lg:sticky lg:top-32 lg:block lg:self-start">
             <div className="overflow-hidden rounded-3xl border bg-card">
               {/* Photo. Every class's photo is mounted so switching on hover never waits on a download. */}
               <div className="relative aspect-[16/10] overflow-hidden">
-                {categories.map((c, i) => (
+                {categories.map((c) => (
                   <motion.div
                     key={c.id}
                     aria-hidden={c.id !== active.id}
@@ -78,54 +123,82 @@ export function CategoryRail({ categories }: { categories: VehicleCategory[] }) 
                   >
                     <Image
                       src={c.image} alt={c.id === active.id ? `${c.name} class: ${c.imageAlt.toLowerCase()}` : ""} fill
-                      sizes="(min-width: 1024px) 40vw, 100vw" priority={i === 0} className="object-cover"
+                      sizes="(min-width: 1024px) 40vw, 1px" className="object-cover"
                     />
                   </motion.div>
                 ))}
                 <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-card via-card/10 to-transparent" />
-                <a
-                  href={`https://unsplash.com/@${active.photoCredit.username}?utm_source=rezerve&utm_medium=referral`}
-                  target="_blank" rel="noopener noreferrer"
-                  className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[10px] text-white/80 backdrop-blur hover:text-white"
-                >
-                  Photo: {active.photoCredit.name} / Unsplash
-                </a>
+                <Credit category={active} />
               </div>
               <div className="p-7 pt-2">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={active.id}
-                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.3, ease: EASE }}
-                >
-                  <p className="eyebrow">{active.name}</p>
-                  <p className="mt-4 text-xl leading-snug">{active.description}</p>
-                  <p className="mt-2 text-sm text-muted-foreground">{active.examples}</p>
-
-                  <div className="mt-8 space-y-5">
-                    <Capacity label="Passengers" icon={<User className="size-3.5" />} n={active.passengers} max={8} />
-                    <Capacity label="Luggage" icon={<Briefcase className="size-3.5" />} n={active.luggage} max={8} />
-                  </div>
-
-                  <dl className="mt-8 grid grid-cols-2 gap-4 border-t pt-6 font-mono text-sm">
-                    <div><dt className="text-xs text-muted-foreground">Base</dt><dd className="mt-1">{usd(active.baseFare)}</dd></div>
-                    <div><dt className="text-xs text-muted-foreground">Per km, first 50 km</dt><dd className="mt-1">{usd(active.perKm)}</dd></div>
-                  </dl>
-                </motion.div>
-              </AnimatePresence>
-              <Link
-                href={`/book?categoryId=${active.id}`}
-                className="mt-8 flex h-11 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-              >
-                Book {active.name}
-              </Link>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={active.id}
+                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.3, ease: EASE }}
+                  >
+                    <ClassDetails category={active} />
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">Estimates only. Your price is quoted when you book and confirmed when the ride is completed.</p>
+            <p className="mt-3 text-xs text-muted-foreground">{NOTE}</p>
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+const NOTE = "Estimates only. Your price is quoted when you book and confirmed when the ride is completed.";
+
+function Credit({ category: c }: { category: VehicleCategory }) {
+  return (
+    <a
+      href={`https://unsplash.com/@${c.photoCredit.username}?utm_source=rezerve&utm_medium=referral`}
+      target="_blank" rel="noopener noreferrer"
+      className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[10px] text-white/80 backdrop-blur hover:text-white"
+    >
+      Photo: {c.photoCredit.name} / Unsplash
+    </a>
+  );
+}
+
+/** One class's photo, for the in-place view on phones. */
+function ClassPhoto({ category: c, sizes }: { category: VehicleCategory; sizes: string }) {
+  return (
+    <div className="relative aspect-[16/10] overflow-hidden">
+      <Image src={c.image} alt={`${c.name} class: ${c.imageAlt.toLowerCase()}`} fill sizes={sizes} className="object-cover" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-card via-card/10 to-transparent" />
+      <Credit category={c} />
+    </div>
+  );
+}
+
+/** What a class offers, and the button to book it. Shared by the phone and desktop views. */
+function ClassDetails({ category: c }: { category: VehicleCategory }) {
+  return (
+    <>
+      <p className="eyebrow">{c.name}</p>
+      <p className="mt-3 text-lg leading-snug lg:mt-4 lg:text-xl">{c.description}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{c.examples}</p>
+
+      <div className="mt-6 space-y-5 lg:mt-8">
+        <Capacity label="Passengers" icon={<User className="size-3.5" />} n={c.passengers} max={8} />
+        <Capacity label="Luggage" icon={<Briefcase className="size-3.5" />} n={c.luggage} max={8} />
+      </div>
+
+      <dl className="mt-6 grid grid-cols-2 gap-4 border-t pt-5 font-mono text-sm lg:mt-8 lg:pt-6">
+        <div><dt className="text-xs text-muted-foreground">Base</dt><dd className="mt-1">{usd(c.baseFare)}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Per km, first 50 km</dt><dd className="mt-1">{usd(c.perKm)}</dd></div>
+      </dl>
+      <Link
+        href={`/book?categoryId=${c.id}`}
+        className="mt-6 flex h-11 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 lg:mt-8"
+      >
+        Book {c.name}
+      </Link>
+    </>
   );
 }
 
