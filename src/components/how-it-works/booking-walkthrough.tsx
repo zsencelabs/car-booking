@@ -265,7 +265,7 @@ function WhereScreen({ instant }: { instant: boolean }) {
           </motion.span>
         </div>
       </div>
-      <p className="mt-3 text-center text-[11px] text-muted-foreground">No charge until your ride is complete.</p>
+      <p className="mt-3 text-center text-[11px] text-muted-foreground">Pay securely when you book, and cancel before a driver accepts for a full refund.</p>
     </div>
   );
 }

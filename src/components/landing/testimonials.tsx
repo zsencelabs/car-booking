@@ -126,8 +126,20 @@ export function Testimonials({ items }: { items: readonly Testimonial[] }) {
             </div>
           </div>
 
-          {/* cards: 1 on phones, 2 on tablets, 3 on desktop */}
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {/* cards: 1 on phones, 2 on tablets, 3 on desktop. Swipe (or drag) sideways to move. */}
+          <motion.div
+            drag={n > 1 ? "x" : false}
+            dragSnapToOrigin
+            dragElastic={0.35}
+            dragConstraints={{ left: 0, right: 0 }}
+            onDragStart={() => setHolding(true)}
+            onDragEnd={(_, { offset, velocity }) => {
+              setHolding(false);
+              if (offset.x < -60 || velocity.x < -400) step(1);
+              else if (offset.x > 60 || velocity.x > 400) step(-1);
+            }}
+            className={cn("grid touch-pan-y grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-3", n > 1 && "cursor-grab select-none active:cursor-grabbing")}
+          >
             <AnimatePresence mode="popLayout" initial={false} custom={direction}>
               {row.map((t, k) => (
                 <motion.figure
@@ -163,7 +175,16 @@ export function Testimonials({ items }: { items: readonly Testimonial[] }) {
                 </motion.figure>
               ))}
             </AnimatePresence>
-          </div>
+          </motion.div>
+
+          {/* Phones: where you are in the row, so it's clear there's more to swipe. */}
+          {n > 1 && (
+            <div className="mt-4 flex justify-center gap-1.5 md:hidden" aria-hidden>
+              {shown.map((t, i) => (
+                <span key={t.name} className={cn("h-1.5 rounded-full transition-all duration-300", i === start ? "w-5 bg-foreground" : "w-1.5 bg-muted-foreground/30")} />
+              ))}
+            </div>
+          )}
         </div>
 
         <p className="mt-6 text-xs text-muted-foreground">

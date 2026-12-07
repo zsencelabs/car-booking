@@ -75,7 +75,7 @@ export function ReadyToBook() {
             </h2>
           </div>
           <p className="max-w-lg text-muted-foreground">
-            Pick how you want to ride and we&apos;ll take you straight to booking. No charge until your ride is complete.
+            Pick how you want to ride and we&apos;ll take you straight to booking. Pay securely when you book, and cancel before a driver accepts for a full refund.
           </p>
         </div>
 
@@ -192,7 +192,7 @@ export function ReadyToBook() {
                     How booking works <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                   </Link>
                 </div>
-                <span className="text-xs text-muted-foreground">No charge until your ride is complete.</span>
+                <span className="text-xs text-muted-foreground">Pay securely when you book, and cancel before a driver accepts for a full refund.</span>
               </div>
             </div>
           </motion.div>
