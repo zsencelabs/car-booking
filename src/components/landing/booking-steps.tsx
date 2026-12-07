@@ -15,7 +15,7 @@ export function BookingSteps() {
             </h2>
           </div>
           <p className="hidden max-w-lg text-muted-foreground md:block">
-            Tell us where you&apos;re going, pick a vehicle, and a verified driver is confirmed. You pay after the ride, and nothing is charged through the site.
+            Tell us where you&apos;re going, pick a vehicle, and a verified driver is confirmed. You pay securely by card when you book, in full or as a deposit.
           </p>
         </div>
         <BookingWalkthrough />

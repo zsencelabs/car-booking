@@ -10,7 +10,7 @@ import { BOOKING_STATUS, day, money, shortPlace, VEHICLE_STATUS, VERIFICATION, w
 import { viewerTimeZone } from "@/lib/time-zone";
 import type { VehicleCategoryId } from "@/types";
 import { PAPERS_WARN_DAYS, papersDue } from "./papers";
-import type { DashboardConfig, DashboardRow, PapersVehicle, RowAction, WorkItem } from "./types";
+import type { DashboardConfig, DashboardRow, PapersVehicle, RowAction, WorkItem, PaymentSettings } from "./types";
 
 // ── Shared helpers ──
 
@@ -106,7 +106,7 @@ async function customer(tz: string): Promise<DashboardConfig> {
         ],
       },
       receipts: {
-        title: "Receipts", text: "Every completed ride and its fare. Online payment isn't live yet.",
+        title: "Receipts", text: "Every completed ride and its fare. Open a ride for its receipt.",
         stats: [{ k: String(completed.length), v: "completed rides" }, { k: completed.length ? money(Math.round(spent / completed.length)) : "$0", v: "average fare" }, { k: money(spent), v: "total fares" }],
         chart: completed.length ? { title: "Monthly ride fares", caption: "Last 6 months", prefix: "$", bars: monthly(completed.map((b) => ({ at: b.completedAt ?? b.scheduledAt, value: fareOf(b) / 100 })), tz) } : undefined,
         sections: [{ title: "Completed rides", rows: completed.map(rideRow), empty: "No completed rides yet." }],
@@ -190,8 +190,9 @@ async function driver(tz: string): Promise<DashboardConfig> {
       actions,
     };
   };
-  const pastRow = (b: Booking): DashboardRow => ({ id: b.id, title: route(b), meta: `${when(b.scheduledAt, tz)} · ${b.reference}`, value: money(fareOf(b)), status: BOOKING_STATUS[b.status] });
+  const pastRow = (b: Booking): DashboardRow => ({ id: b.id, title: route(b), meta: `${when(b.scheduledAt, tz)} · ${b.reference}${b.tip ? ` · ${money(b.tip.amountCents)} tip` : ""}`, value: money(fareOf(b)), status: BOOKING_STATUS[b.status] });
   const completed = past.items.filter((b) => DONE.includes(b.status));
+  const tips = past.items.reduce((n, b) => n + (b.tip?.amountCents ?? 0), 0);
 
   return {
     nav: [
@@ -220,7 +221,7 @@ async function driver(tz: string): Promise<DashboardConfig> {
     panels: {
       mine: {
         title: "My jobs", text: `Rides you've accepted. Move each one along as you go; you can set off up to ${SET_OFF_WINDOW_HOURS} hours before pickup.`,
-        stats: [{ k: String(active.items.length), v: "upcoming jobs" }, { k: String(completed.length), v: "completed jobs" }, { k: money(completed.reduce((n, b) => n + fareOf(b), 0)), v: "fares completed" }],
+        stats: [{ k: String(active.items.length), v: "upcoming jobs" }, { k: String(completed.length), v: "completed jobs" }, { k: money(completed.reduce((n, b) => n + fareOf(b), 0)), v: "fares completed" }, { k: money(tips), v: "tips (all yours)" }],
         sections: [
           { title: "Upcoming and in progress", rows: active.items.map(activeRow), empty: "No accepted jobs. Pick one from Available jobs." },
           { title: "Past jobs", rows: past.items.map(pastRow), empty: "Finished and cancelled jobs show here." },
@@ -459,6 +460,7 @@ async function admin(tz: string): Promise<DashboardConfig> {
     api<Page<AuditEntry>>("/admin/audit-logs", { query: { limit: 50 } }),
     api<Category[]>("/admin/vehicle-categories"),
   ]);
+  const paymentSettings = await api<PaymentSettings>("/admin/settings").catch(() => null);
 
   const decide = (entity: "drivers" | "providers" | "vehicles", id: string): RowAction[] => [
     { label: "Approve", tone: "primary", op: { kind: "verify", entity, id, decision: "APPROVED" } },
@@ -568,7 +570,7 @@ async function admin(tz: string): Promise<DashboardConfig> {
           { k: categories.length ? `${money(Math.min(...categories.map((c) => c.perKmBandCents[0])))}/km` : "—", v: "lowest first-band rate" },
           { k: String(audit.items.filter((a) => a.action.startsWith("category.")).length), v: "recent price changes" },
         ],
-        forms: [{
+        forms: [...(paymentSettings ? [{ type: "payments" as const, settings: paymentSettings }] : []), {
           type: "pricing",
           categories: categories.map((c) => ({ id: c.id, name: c.name, active: c.active, baseFareCents: c.baseFareCents, minimumFareCents: c.minimumFareCents, perKmBandCents: c.perKmBandCents })),
         }],

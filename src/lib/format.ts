@@ -5,7 +5,7 @@ export const money = (cents: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 
 export const BOOKING_STATUS: Record<BookingStatus, string> = {
-  PENDING: "Pending",
+  PENDING: "Waiting for payment",
   SEARCHING: "Finding a driver",
   AWAITING_PROVIDER: "Awaiting the fleet",
   DRIVER_ASSIGNED: "Driver assigned",

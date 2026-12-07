@@ -4,26 +4,87 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { api, errorMessage } from "@/lib/api/server";
-import type { Booking } from "@/lib/api/types";
+import type { Booking, PaymentStart } from "@/lib/api/types";
 import { getSessionUser } from "@/lib/auth/session";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
+/** A booking that waits for payment comes back with what the browser needs to take the card. */
+export type BookResult = { ok: true; bookingId: string; payment: PaymentStart } | { ok: false; error: string };
+
 const bookSchema = z.object({ quoteToken: z.string().min(10).max(4096), notes: z.string().trim().max(500).optional() });
 
-/** Books a ride from a signed quote, then opens the ride's page. */
-export async function createBooking(_: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
+/**
+ * Books a ride from a signed quote. Without online payment it opens the ride's
+ * page; with it, it hands back the payment for the card form.
+ */
+export async function createBooking(_: BookResult | undefined, formData: FormData): Promise<BookResult> {
   const user = await getSessionUser();
   if (!user || user.role !== "customer") return { ok: false, error: "Sign in with a rider account to book." };
   const parsed = bookSchema.safeParse({ quoteToken: formData.get("quoteToken"), notes: formData.get("notes") || undefined });
   if (!parsed.success) return { ok: false, error: "This price is no longer valid. Go back and choose your vehicle again." };
-  let booking: Booking;
+  let booking: Booking & { payment: PaymentStart | null };
   try {
-    booking = await api<Booking>("/bookings", { method: "POST", body: parsed.data });
+    booking = await api<Booking & { payment: PaymentStart | null }>("/bookings", { method: "POST", body: parsed.data });
   } catch (error) {
     return { ok: false, error: errorMessage(error) };
   }
+  if (booking.status === "PENDING" && booking.payment?.clientSecret)
+    return { ok: true, bookingId: booking.id, payment: booking.payment };
   redirect(`/rides/${booking.id}`);
+}
+
+const idSchema = z.string().min(1).max(64);
+type Started = { ok: true; payment: PaymentStart } | { ok: false; error: string };
+
+async function start(path: string): Promise<Started> {
+  try {
+    return { ok: true, payment: await api<PaymentStart>(path, { method: "POST", body: {} }) };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+/** Picks up paying for a booking that is waiting for payment. */
+export async function startPayment(id: string): Promise<Started> {
+  if (!idSchema.safeParse(id).success) return { ok: false, error: "Booking not found" };
+  return start(`/bookings/${encodeURIComponent(id)}/payment`);
+}
+
+/** Pays the balance after the ride, when the saved card couldn't be charged. */
+export async function startBalancePayment(id: string): Promise<Started> {
+  if (!idSchema.safeParse(id).success) return { ok: false, error: "Booking not found" };
+  return start(`/bookings/${encodeURIComponent(id)}/payment/balance`);
+}
+
+/** After Stripe.js finishes: the API checks with Stripe and moves the booking on. */
+export async function syncPayment(id: string): Promise<{ ok: true; status: Booking["status"] } | { ok: false; error: string }> {
+  if (!idSchema.safeParse(id).success) return { ok: false, error: "Booking not found" };
+  try {
+    const booking = await api<Booking>(`/bookings/${encodeURIComponent(id)}/payment/sync`, { method: "POST", body: {} });
+    revalidatePath(`/rides/${id}`);
+    return { ok: true, status: booking.status };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+const tipSchema = z.object({ id: idSchema, amountCents: z.number().int().min(100, "The smallest tip is $1").max(50_000, "The largest tip is $500") });
+
+/** A tip for the driver: charged straight away on a saved card, otherwise paid in the card form. */
+export async function tipDriver(id: string, amountCents: number): Promise<{ ok: true; paid: boolean; payment?: PaymentStart } | { ok: false; error: string }> {
+  const parsed = tipSchema.safeParse({ id, amountCents });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  try {
+    const res = await api<{ paid: true; amountCents: number } | ({ paid: false } & PaymentStart)>(`/bookings/${encodeURIComponent(id)}/tip`, { method: "POST", body: { amountCents } });
+    if (res.paid) {
+      revalidatePath(`/rides/${id}`);
+      return { ok: true, paid: true };
+    }
+    return { ok: true, paid: false, payment: { clientSecret: res.clientSecret, amountCents: res.amountCents } };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
 }
 
 const cancelSchema = z.object({ id: z.string().min(1).max(64), reason: z.string().trim().max(300).optional() });

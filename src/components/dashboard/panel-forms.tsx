@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePricing, type Result } from "@/lib/dashboards/actions";
-import type { CompanyValues, PanelForm, PapersVehicle, PricingCategory } from "@/lib/dashboards/types";
+import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePaymentSettings, updatePricing, type Result } from "@/lib/dashboards/actions";
+import type { CompanyValues, PanelForm, PapersVehicle, PaymentSettings, PricingCategory } from "@/lib/dashboards/types";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -453,6 +453,54 @@ function MoneyInput({ id, label, value, onChange, max }: { id: string; label: st
   );
 }
 
+/** Full fare upfront, or a deposit now and the balance on the same card after the ride. */
+function PaymentsForm({ settings }: { settings: PaymentSettings }) {
+  const { pending, error, submit } = useSubmit();
+  const [partial, setPartial] = useState(settings.partialPaymentEnabled);
+  const [percent, setPercent] = useState(String(settings.depositPercent));
+  const pct = Number(percent);
+  const example = 10000;
+  const changed = partial !== settings.partialPaymentEnabled || pct !== settings.depositPercent;
+  return (
+    <section className={card}>
+      <h2 className="text-[15px] font-semibold tracking-tight">Rider payments</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Riders pay by card when they book. Applies to new bookings; booked rides keep the terms they were booked with.</p>
+      {!settings.paymentsConnected && (
+        <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+          <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
+          Stripe isn&apos;t connected, so riders book without paying online. Add the Stripe keys to the API and the website to turn payments on.
+        </p>
+      )}
+      <form className="mt-4 space-y-4" onSubmit={(e) => { e.preventDefault(); submit(() => updatePaymentSettings(partial, pct), "Payment settings saved"); }}>
+        <label className="flex cursor-pointer items-start gap-3">
+          <button
+            type="button" role="switch" aria-checked={partial} onClick={() => setPartial(!partial)}
+            className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors", partial ? "bg-primary" : "bg-muted-foreground/30")}
+          >
+            <span className={cn("absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform", partial && "translate-x-5")} />
+          </button>
+          <span className="text-sm">
+            <span className="font-medium">Partial payment</span>
+            <span className="block text-muted-foreground">{partial ? "Riders pay a deposit when booking; the rest is charged to the same card when the ride ends." : "Off: riders pay the full fare when booking."}</span>
+          </span>
+        </label>
+        {partial && (
+          <div className="space-y-1.5">
+            <Label htmlFor="deposit-percent">Deposit</Label>
+            <div className="flex items-center gap-2">
+              <Input id="deposit-percent" type="number" inputMode="numeric" min={10} max={90} step={1} required value={percent} onChange={(e) => setPercent(e.target.value)} className="h-9 w-24" />
+              <span className="text-sm text-muted-foreground">% of the fare</span>
+            </div>
+            {pct >= 10 && pct <= 90 && <p className="text-xs text-muted-foreground">On a {money(example)} ride: {money(Math.round(example * pct / 100))} when booking, {money(example - Math.round(example * pct / 100))} after the ride. If a rider cancels after a driver accepts, the deposit share is kept.</p>}
+          </div>
+        )}
+        <Button type="submit" disabled={pending || !changed}>{pending && <Loader2 aria-hidden className="size-4 animate-spin" />}Save</Button>
+      </form>
+      <Problem text={error} />
+    </section>
+  );
+}
+
 function PricingForm({ categories }: { categories: PricingCategory[] }) {
   if (!categories.length) return <section className={card}><p className="text-sm text-muted-foreground">No vehicle classes yet.</p></section>;
   return <div className="grid gap-5 lg:grid-cols-2">{categories.map((c) => <PricingCard key={c.id} category={c} />)}</div>;
@@ -469,6 +517,7 @@ export function PanelForms({ forms }: { forms: PanelForm[] }) {
           case "compensation": return <CompensationForm key="compensation" percent={f.percent} />;
           case "vehicle": return <VehicleForm key="vehicle" categories={f.categories} />;
           case "pricing": return <PricingForm key="pricing" categories={f.categories} />;
+          case "payments": return <PaymentsForm key="payments" settings={f.settings} />;
           case "company": return <CompanyForm key="company" values={f.values} status={f.status} />;
           case "papers": return <PapersForm key="papers" vehicles={f.vehicles} />;
           case "license": return <LicenseForm key="license" licenseNumber={f.licenseNumber} licenseState={f.licenseState} licenseExpiresAt={f.licenseExpiresAt} />;

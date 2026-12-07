@@ -336,7 +336,7 @@ function PickScreen({ instant }: { instant: boolean }) {
       </div>
       <div className="mt-auto flex items-center justify-between gap-3 border-t pt-4">
         <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{picked ? "SUV" : "Economy"}</span> · upfront price, pay after the ride
+          <span className="font-medium text-foreground">{picked ? "SUV" : "Economy"}</span> · upfront price, paid when you book
         </p>
         <motion.span animate={{ opacity: picked ? 1 : 0.45 }} className="inline-flex h-9 shrink-0 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">
           Continue
@@ -440,12 +440,13 @@ function PayScreen({ instant }: { instant: boolean }) {
           className="space-y-2 rounded-2xl border p-4 text-sm"
         >
           <p className="eyebrow mb-1 text-muted-foreground">Receipt</p>
-          <div className="flex justify-between"><span className="text-muted-foreground">Upfront price</span><span className="font-mono">$40.00</span></div>
-          <div className="flex justify-between border-t pt-2 font-medium"><span>Total fare</span><span className="font-mono">{arrived ? "$40.00" : "—"}</span></div>
-          <p className="text-xs text-muted-foreground">{arrived ? "Paid to your driver, after the ride" : "Nothing to pay yet"}</p>
+          <div className="flex justify-between"><span className="text-muted-foreground">Paid when booking</span><span className="font-mono">$40.00</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Tip for Jordan</span><span className="font-mono">{arrived ? "$6.00" : "—"}</span></div>
+          <div className="flex justify-between border-t pt-2 font-medium"><span>Total</span><span className="font-mono">{arrived ? "$46.00" : "$40.00"}</span></div>
+          <p className="text-xs text-muted-foreground">{arrived ? "Tips are optional and go 100% to your driver" : "Nothing more to pay for the ride"}</p>
         </motion.div>
       </div>
-      <p className="mt-auto pt-3 text-center text-[11px] text-muted-foreground">Nothing is charged through the site.</p>
+      <p className="mt-auto pt-3 text-center text-[11px] text-muted-foreground">Paid by card through Rezerve. Your receipt is on the ride page.</p>
     </div>
   );
 }

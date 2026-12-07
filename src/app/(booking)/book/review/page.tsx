@@ -12,6 +12,8 @@ import { ApiError } from "@/lib/api/server";
 import { requireRole } from "@/lib/auth/session";
 import { draftFromParams, draftToParams, hasRoute, paramsFromRecord } from "@/lib/booking";
 import { getQuotes } from "@/lib/bookings/quotes";
+import { payNowFor, paymentsOn } from "@/lib/payments";
+import { getPaymentConfig } from "@/lib/payments-server";
 
 export const metadata: Metadata = { title: "Review & confirm" };
 
@@ -23,6 +25,7 @@ async function ReviewPageContent({ searchParams }: Pick<PageProps<"/book/review"
 
   // A fresh price for the chosen class: quotes only last 15 minutes.
   let quote, route, problem: string | null = null;
+  const config = await getPaymentConfig();
   try {
     const priced = await getQuotes(draft, draft.categoryId);
     quote = priced.quotes[0];
@@ -46,7 +49,7 @@ async function ReviewPageContent({ searchParams }: Pick<PageProps<"/book/review"
           </div>
         )}
         <BookingSummary draft={draft} route={route} fare={quote ? { label: quote.categoryName, cents: quote.fareCents } : undefined} />
-        {quote && <ConfirmBookingForm quoteToken={quote.quoteToken} fareLabel={`${quote.categoryName}${draft.tripType === "round-trip" ? " · round trip" : ""}`} fareCents={quote.fareCents} />}
+        {quote && <ConfirmBookingForm quoteToken={quote.quoteToken} fareLabel={`${quote.categoryName}${draft.tripType === "round-trip" ? " · round trip" : ""}`} fareCents={quote.fareCents} pay={paymentsOn(config) ? payNowFor(quote.fareCents, config!) : null} />}
       </div>
     </div>
   );

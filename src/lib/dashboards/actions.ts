@@ -228,6 +228,14 @@ export async function updateLicense(values: Record<string, string>): Promise<Res
 /** Dollars typed in a form, as whole cents. */
 const dollars = (max: number) => z.coerce.number().min(0, "Can't be negative").max(max, `At most $${max}`).transform((v) => Math.round(v * 100));
 
+/** Admin: take the full fare upfront, or a deposit % with the balance charged after the ride. */
+export async function updatePaymentSettings(partialPaymentEnabled: boolean, depositPercent: number): Promise<Result> {
+  const denied = await signedIn("admin");
+  if (denied) return denied;
+  if (!Number.isInteger(depositPercent) || depositPercent < 10 || depositPercent > 90) return { ok: false, error: "Enter a deposit from 10% to 90%" };
+  return run(() => api("/admin/settings", { method: "PATCH", body: { partialPaymentEnabled, depositPercent } }), "admin");
+}
+
 const pricingSchema = z.object({
   baseFareCents: dollars(500),
   minimumFareCents: dollars(500),

@@ -2,9 +2,9 @@ import { CalendarCheck, CarFront, MapPin, ShieldCheck, Star, Wallet } from "luci
 
 export const HOW_IT_WORKS = [
   { icon: MapPin, title: "Tell us where", text: "Choose your pickup airport, where you're headed, the date and the time." },
-  { icon: CarFront, title: "Pick your ride", text: "Compare vehicle classes with upfront prices." },
+  { icon: CarFront, title: "Pick and pay", text: "Compare vehicle classes with upfront prices, then pay by card to book." },
   { icon: CalendarCheck, title: "Get confirmed", text: "A verified driver accepts. You see their name, car and plate." },
-  { icon: Wallet, title: "Pay after the ride", text: "Nothing is charged through the site. Your receipt is on the ride page." },
+  { icon: Wallet, title: "Ride, then tip if you like", text: "Your receipt is on the ride page. Tips are optional and all go to your driver." },
 ] as const;
 
 export const SAFETY_FEATURES = [
@@ -28,10 +28,11 @@ export const TESTIMONIALS = [
 ] as const;
 
 export const FAQS = [
-  { q: "When am I charged?", a: "You pay after the ride is completed. A card authorization may be placed before the ride as a safeguard, but it is not the final charge." },
+  { q: "When am I charged?", a: "When you book. Depending on current settings you pay the full fare then, or a deposit with the rest charged to the same card when the ride ends. The price you see before booking is the price you pay." },
+  { q: "Can I cancel and get my money back?", a: "Yes. Cancel before a driver accepts and you get everything back. After a driver accepts, the deposit share of the fare is kept and the rest is refunded. Refunds reach your card in 5–10 business days." },
   { q: "Can I schedule a ride in advance?", a: "Yes. Choose immediate or scheduled booking, and one-way or round-trip." },
   { q: "How are drivers verified?", a: "Drivers submit identity and license documents and complete background and driving-record checks before they can accept jobs." },
-  { q: "How do tips work?", a: "Tips are optional, recorded separately from the fare, and go to your driver." },
+  { q: "How do tips work?", a: "After the ride you can add a tip from the ride page. It's optional, kept separate from the fare, and 100% of it goes to your driver." },
   { q: "Can I cancel a booking?", a: "Yes. Cancellations follow the platform's cancellation and refund policy shown at booking." },
   { q: "I want to drive or list my fleet. How do I start?", a: "Use the Drive with us or Register your fleet pages to begin onboarding and document verification." },
 ] as const;
@@ -55,7 +56,7 @@ export const LIFECYCLE_STEPS = [
   { status: "Driver assigned", title: "A real person confirms", text: "See your driver's name, car and plate as soon as they accept." },
   { status: "Driver on the way", title: "Follow every step", text: "Your ride page shows each update, from on the way to arrived." },
   { status: "Ride in progress", title: "Get in the right car", text: "Check the plate and car match before you get in." },
-  { status: "Completed", title: "Pay when it's done", text: "You pay after the ride, and your receipt is on the ride page." },
+  { status: "Completed", title: "Receipt, and a tip if you like", text: "Your receipt is on the ride page, where you can tip your driver. Every cent of it goes to them." },
 ] as const;
 
 export const VERIFICATION_CHECKS = [

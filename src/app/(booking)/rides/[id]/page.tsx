@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, CarFront, CheckCircle2, MapPin, Navigation, ReceiptText, ShieldAlert, UserRound, XCircle } from "lucide-react";
+import { CalendarDays, CreditCard, CarFront, CheckCircle2, MapPin, Navigation, ReceiptText, ShieldAlert, UserRound, XCircle } from "lucide-react";
 import { BookingSkeleton } from "@/components/booking/booking-skeleton";
 import { CancelBooking } from "@/components/booking/cancel-booking";
 import { PrintReceipt } from "@/components/booking/print-receipt";
+import { FinishPayment, TipDriver } from "@/components/payments/ride-payment";
 import { StatusTimeline } from "@/components/common/status-timeline";
 import { buttonVariants } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api/server";
 import type { Booking, BookingEvent, BookingStatus } from "@/lib/api/types";
 import { requireRole } from "@/lib/auth/session";
 import { BOOKING_STATUS, money, when } from "@/lib/format";
+import { paymentTotals, refundIfCancelled, STRIPE_KEY } from "@/lib/payments";
 import { viewerTimeZone } from "@/lib/time-zone";
 
 export const metadata: Metadata = { title: "Your ride", robots: { index: false } };
@@ -21,11 +23,15 @@ const PATH: BookingStatus[] = ["SEARCHING", "DRIVER_ASSIGNED", "DRIVER_EN_ROUTE"
 /** A rider may cancel until the ride starts (matches the API). */
 const CANCELLABLE: BookingStatus[] = ["PENDING", "SEARCHING", "AWAITING_PROVIDER", "DRIVER_ASSIGNED", "CONFIRMED", "DRIVER_EN_ROUTE", "DRIVER_ARRIVED"];
 
-async function RideContent({ params }: Pick<PageProps<"/rides/[id]">, "params">) {
+async function RideContent({ params, searchParams }: PageProps<"/rides/[id]">) {
   const { id } = await params;
+  const query = await searchParams;
   await requireRole("customer", `/rides/${id}`);
   let booking: Booking, events: BookingEvent[];
   try {
+    // Back from paying (or a bank check): make sure the payment is counted before showing the ride.
+    if (query.paid || query.payment_intent)
+      await api(`/bookings/${encodeURIComponent(id)}/payment/sync`, { method: "POST", body: {} }).catch(() => undefined);
     [booking, events] = await Promise.all([
       api<Booking>(`/bookings/${encodeURIComponent(id)}`),
       api<BookingEvent[]>(`/bookings/${encodeURIComponent(id)}/events`),
@@ -37,10 +43,16 @@ async function RideContent({ params }: Pick<PageProps<"/rides/[id]">, "params">)
   const tz = await viewerTimeZone();
   const status = booking.status;
   const cancelled = status === "CANCELLED";
-  const current = status === "CONFIRMED" ? "DRIVER_ASSIGNED" : PATH.includes(status) ? status : status === "PAID" ? "COMPLETED" : "SEARCHING";
+  const current = status === "CONFIRMED" ? "DRIVER_ASSIGNED" : PATH.includes(status) ? status : status === "PAID" || status === "PAYMENT_PENDING" ? "COMPLETED" : "SEARCHING";
   const fare = booking.finalFareCents ?? booking.quotedFareCents;
 
-  const finished = status === "COMPLETED" || status === "PAID";
+  const finished = status === "COMPLETED" || status === "PAID" || status === "PAYMENT_PENDING";
+  const online = booking.paymentMode !== null;
+  const totals = paymentTotals(booking);
+  const unpaid = status === "PENDING" && online;
+  const refundNote = online && CANCELLABLE.includes(status) && totals.net > 0
+    ? (({ refund, keep }) => keep > 0 ? `You'll get ${money(refund)} back. ${money(keep)} (the ${booking.depositPercent}% deposit share) is kept because a driver has already accepted.` : `You'll get the full ${money(refund)} back to your card.`)(refundIfCancelled(booking))
+    : undefined;
   const round = booking.tripType === "ROUND_TRIP";
 
   const trip = (
@@ -73,9 +85,24 @@ async function RideContent({ params }: Pick<PageProps<"/rides/[id]">, "params">)
           <dd className="text-lg font-semibold">{money(fare)}</dd>
         </div>
       </dl>
-      {finished
-        ? <p className="text-xs text-muted-foreground">Online payment isn&apos;t live yet, so the fare is settled with your driver, not charged through the site.</p>
-        : !cancelled && <p className="text-xs text-muted-foreground">You pay after the ride. Nothing is charged through the site.</p>}
+      {online && (totals.paid > 0 || totals.tip > 0) && (
+        <dl className="space-y-1.5 border-t pt-3">
+          {totals.advance > 0 && <Row label={booking.paymentMode === "DEPOSIT" ? `Deposit paid (${booking.depositPercent}%)` : "Paid when booking"} value={money(totals.advance)} />}
+          {totals.balance > 0 && <Row label="Balance paid after the ride" value={money(totals.balance)} />}
+          {totals.refunded > 0 && <Row label="Refunded to your card" value={`−${money(totals.refunded)}`} />}
+          {totals.tip > 0 && <Row label={`Tip for ${booking.driver?.user.name.split(" ")[0] ?? "your driver"}`} value={money(totals.tip)} />}
+        </dl>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {!online
+          ? finished ? "This fare is settled with your driver." : !cancelled && "You pay your driver after the ride. Nothing is charged through the site."
+          : unpaid ? `${money(booking.amountDueNowCents ?? fare)} is due now to confirm this ride.`
+          : cancelled ? (totals.refunded > 0 ? "Refunds reach your card in 5–10 business days." : null)
+          : status === "PAYMENT_PENDING" ? `${money(totals.due)} of the fare is still to pay.`
+          : finished ? "Paid by card through Rezerve."
+          : booking.paymentMode === "DEPOSIT" ? `The remaining ${money(totals.due)} goes on the same card when the ride ends.`
+          : "Paid in full. Nothing more is charged after the ride."}
+      </p>
       {booking.cancelReason && <p className="border-t pt-3 text-muted-foreground">Reason: {booking.cancelReason}</p>}
       {finished && <PrintReceipt />}
     </aside>
@@ -84,7 +111,7 @@ async function RideContent({ params }: Pick<PageProps<"/rides/[id]">, "params">)
   return (
     <div className="mx-auto max-w-site space-y-6 px-4 py-6 md:space-y-8 md:py-10">
       <div className="flex items-start gap-3">
-        {cancelled ? <XCircle className="mt-0.5 size-8 shrink-0 text-muted-foreground md:size-9" /> : <CheckCircle2 className="mt-0.5 size-8 shrink-0 text-emerald-500 md:size-9" />}
+        {unpaid ? <CreditCard className="mt-0.5 size-8 shrink-0 text-amber-500 md:size-9" /> : cancelled ? <XCircle className="mt-0.5 size-8 shrink-0 text-muted-foreground md:size-9" /> : <CheckCircle2 className="mt-0.5 size-8 shrink-0 text-emerald-500 md:size-9" />}
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{cancelled ? "Ride cancelled" : status === "SEARCHING" ? "Booking received" : BOOKING_STATUS[status]}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -96,7 +123,19 @@ async function RideContent({ params }: Pick<PageProps<"/rides/[id]">, "params">)
       {/* Phones: the trip and price come first. Desktop: they sit in the right-hand column. */}
       <div className="flex flex-col gap-6 *:min-w-0 md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-start">
         <div className="contents *:min-w-0 md:flex md:flex-col md:gap-6 print:hidden">
-          {!cancelled && (
+          {unpaid && STRIPE_KEY && (
+            <FinishPayment
+              bookingId={booking.id} kind="advance" amountCents={booking.amountDueNowCents ?? fare}
+              note={booking.paymentMode === "DEPOSIT" ? `A ${booking.depositPercent}% deposit confirms your ride; the rest goes on the same card when it ends. Unpaid bookings are released after 30 minutes.` : "Your ride goes to drivers as soon as it's paid. Unpaid bookings are released after 30 minutes."}
+            />
+          )}
+          {status === "PAYMENT_PENDING" && online && STRIPE_KEY && (
+            <FinishPayment bookingId={booking.id} kind="balance" amountCents={Math.max(50, totals.due)} note="We couldn't charge your saved card for the rest of the fare. Please pay it here." />
+          )}
+          {finished && online && STRIPE_KEY && booking.driver && !booking.tip && (
+            <TipDriver bookingId={booking.id} driverName={booking.driver.user.name} fareCents={fare} />
+          )}
+          {!cancelled && !unpaid && (
             <div className="rounded-2xl border bg-card p-5 md:p-6">
               <h2 className="mb-4 text-lg font-semibold">Ride status</h2>
               <StatusTimeline steps={PATH.map((s) => BOOKING_STATUS[s])} current={BOOKING_STATUS[current]} done={finished} />
@@ -123,7 +162,7 @@ async function RideContent({ params }: Pick<PageProps<"/rides/[id]">, "params">)
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {CANCELLABLE.includes(status) && <CancelBooking id={booking.id} />}
+            {CANCELLABLE.includes(status) && <CancelBooking id={booking.id} refundNote={refundNote} />}
             <Link href="/dashboard/customer?view=rides" className={buttonVariants({ variant: "outline" })}>All my rides</Link>
             <Link href="/safety" className="inline-flex h-10 items-center gap-1.5 px-2 text-sm text-muted-foreground hover:text-foreground"><ShieldAlert className="size-4" /> Safety</Link>
           </div>
@@ -158,10 +197,10 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function RidePage({ params }: PageProps<"/rides/[id]">) {
+export default function RidePage({ params, searchParams }: PageProps<"/rides/[id]">) {
   return (
     <Suspense fallback={<BookingSkeleton />}>
-      <RideContent params={params} />
+      <RideContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

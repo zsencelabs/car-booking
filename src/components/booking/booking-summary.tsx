@@ -40,7 +40,7 @@ export function BookingSummary({ draft, route, fare, editable, onDestinationChan
       {fare && (
         <div className="space-y-1 border-t pt-3 text-sm">
           <div className="flex justify-between"><span>{fare.label}{round ? " (round trip)" : ""}</span><span className="font-semibold">{money(fare.cents)}</span></div>
-          <p className="text-xs text-muted-foreground">Upfront price from Rezerve. Online payment isn&apos;t live yet, so you won&apos;t be charged through the site.</p>
+          <p className="text-xs text-muted-foreground">Upfront price from Rezerve. It won&apos;t change after you book.</p>
         </div>
       )}
     </aside>

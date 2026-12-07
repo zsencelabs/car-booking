@@ -57,7 +57,8 @@ export type PanelForm =
   | { type: "papers"; vehicles: PapersVehicle[] }
   | { type: "company"; values: CompanyValues; status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED" }
   | { type: "vehicle"; categories: { id: string; name: string; passengers: number }[] }
-  | { type: "pricing"; categories: PricingCategory[] };
+  | { type: "pricing"; categories: PricingCategory[] }
+  | { type: "payments"; settings: PaymentSettings };
 
 /** A vehicle class's fare settings, in cents. */
 export type PricingCategory = { id: string; name: string; active: boolean; baseFareCents: number; minimumFareCents: number; perKmBandCents: number[] };
@@ -111,3 +112,6 @@ export type DashboardConfig = {
   workspace: WorkspaceData;
   panels: Record<string, PanelData>;
 };
+
+/** How riders pay: the full fare upfront, or a deposit with the balance after the ride. */
+export type PaymentSettings = { partialPaymentEnabled: boolean; depositPercent: number; paymentsConnected: boolean };

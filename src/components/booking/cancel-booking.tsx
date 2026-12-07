@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cancelBooking } from "@/lib/bookings/actions";
 
-export function CancelBooking({ id }: { id: string }) {
+/** `refundNote` says what cancelling gives back, when the ride was paid online. */
+export function CancelBooking({ id, refundNote }: { id: string; refundNote?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -19,6 +20,7 @@ export function CancelBooking({ id }: { id: string }) {
 
   return (
     <div className="space-y-3 rounded-2xl border bg-card p-5">
+      {refundNote && <p className="rounded-lg bg-muted px-3 py-2 text-sm">{refundNote}</p>}
       <div className="space-y-1.5">
         <Label htmlFor="cancel-reason">Why are you cancelling? (optional)</Label>
         <Textarea id="cancel-reason" rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -30,7 +32,7 @@ export function CancelBooking({ id }: { id: string }) {
           onClick={() => start(async () => {
             const res = await cancelBooking(id, reason);
             if (!res.ok) return setError(res.error);
-            toast.success("Your ride was cancelled");
+            toast.success(refundNote ? "Your ride was cancelled. Your refund is on its way." : "Your ride was cancelled");
             setOpen(false);
             router.refresh();
           })}

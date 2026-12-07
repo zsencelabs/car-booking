@@ -20,12 +20,12 @@ function useTick(active: boolean, ms = 2600) {
 type VisualProps = { tick: number; still: boolean };
 
 const BENEFITS: { title: string; text: string; Visual: (p: VisualProps) => React.ReactNode }[] = [
-  { title: "Pay after you arrive", text: "You pay after the ride. Nothing is charged through the site.", Visual: PayVisual },
+  { title: "Pay securely, upfront", text: "Pay by card when you book, in full or as a deposit. Cancel before a driver accepts for a full refund.", Visual: PayVisual },
   { title: "Verified, every ride", text: "License, insurance and a selfie, reviewed by our team before anyone drives.", Visual: VerifyVisual },
   { title: "Upfront prices", text: "See the price for every vehicle class before you book.", Visual: EstimateVisual },
   { title: "Real choice of rides", text: "Six vehicle classes from independent drivers, local fleets and our own cars.", Visual: ChoiceVisual },
   { title: "Now or later", text: "Ride now or schedule ahead, one-way or round-trip.", Visual: ToggleVisual },
-  { title: "Fair to drivers", text: "Partner fleets keep 80% of each fare, before processing fees and adjustments.", Visual: SplitVisual },
+  { title: "Fair to drivers", text: "Partner fleets keep 80% of each fare, before processing fees and adjustments. Tips go 100% to the driver.", Visual: SplitVisual },
 ];
 
 export function WhyDropoff() {
@@ -93,10 +93,10 @@ function PayVisual({ tick, still }: VisualProps) {
             transition={{ duration: 0.3 }}
             className={cn("font-mono text-2xl font-semibold tracking-tight", !paid && "text-muted-foreground")}
           >
-            {paid ? "$40.00" : "$0.00"}
+            {paid ? "$40.00" : "$10.00"}
           </motion.span>
         </AnimatePresence>
-        <span className="text-[11px] text-muted-foreground">{paid ? "paid after drop-off" : "on trip"}</span>
+        <span className="text-[11px] text-muted-foreground">{paid ? "paid in full" : "25% deposit"}</span>
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
         <motion.div
@@ -216,6 +216,10 @@ function SplitVisual({ tick, still }: VisualProps) {
           Provider 80%
         </motion.span>
         <span className="flex flex-1 items-center justify-center rounded-sm bg-muted font-mono text-[10px] text-muted-foreground">20%</span>
+      </div>
+      <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-muted-foreground">
+        <span>+ tip</span>
+        <span className="text-foreground">100% to driver</span>
       </div>
     </div>
   );

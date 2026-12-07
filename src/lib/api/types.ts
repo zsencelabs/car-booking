@@ -103,6 +103,13 @@ export type Booking = {
   durationMinutes: number;
   quotedFareCents: number;
   finalFareCents: number | null;
+  /** Null when the booking was made without online payment. */
+  paymentMode: "FULL" | "DEPOSIT" | null;
+  depositPercent: number | null;
+  amountDueNowCents: number | null;
+  /** Payments that went through (or were refunded), oldest first. */
+  payments?: BookingPayment[];
+  tip?: { amountCents: number; createdAt: string } | null;
   notes: string | null;
   cancelReason: string | null;
   cancelledAt: string | null;
@@ -113,6 +120,20 @@ export type Booking = {
   driver: { id: string; user: { name: string } } | null;
   vehicle: { id: string; make: string; model: string; color: string; licensePlate: string; year: number } | null;
 };
+
+export type BookingPayment = {
+  kind: "ADVANCE" | "BALANCE" | "TIP";
+  status: "CAPTURED" | "REFUNDED" | "PARTIALLY_REFUNDED" | "AUTHORIZED";
+  capturedCents: number;
+  refundedCents: number;
+  createdAt: string;
+};
+
+/** How riders pay, from `GET /payments/config`. */
+export type PaymentConfig = { connected: boolean; partialPaymentEnabled: boolean; depositPercent: number };
+
+/** A payment for the browser to finish with Stripe.js. */
+export type PaymentStart = { clientSecret: string | null; amountCents: number };
 
 export type BookingEvent = {
   id: string;

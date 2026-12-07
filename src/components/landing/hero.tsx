@@ -9,7 +9,7 @@ import { EASE, MaskLines } from "./reveal";
 import { LiveDispatchMap } from "./live-dispatch-map";
 
 const STATS = [
-  { k: "$0", v: "charged before drop-off" },
+  { k: "$0", v: "kept if you cancel before a driver accepts" },
   { k: "100%", v: "of tips go to your driver" },
   { k: "6", v: "vehicle classes, economy to van" },
 ];
