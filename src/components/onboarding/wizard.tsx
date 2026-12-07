@@ -23,18 +23,43 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** What submitting returns: where to go next, or an error (with optional field errors). */
 export type WizardResult = { ok: true; path: string } | { ok: false; error: string; fields?: Record<string, string> };
 
-export function Wizard<T extends FieldValues>({ form, steps, onSubmit, submitLabel, doneTitle, doneText }: {
-  form: UseFormReturn<T>; steps: WizardStep<T>[]; onSubmit: (values: T) => Promise<WizardResult>; submitLabel: string; doneTitle: string; doneText: string;
+/** What saving a step returns. */
+export type StepSaveResult = { ok: true } | { ok: false; error: string; fields?: Record<string, string> };
+
+export function Wizard<T extends FieldValues>({ form, steps, onSubmit, onStepComplete, initialStep = 0, submitLabel, doneTitle, doneText }: {
+  form: UseFormReturn<T>; steps: WizardStep<T>[]; onSubmit: (values: T) => Promise<WizardResult>;
+  /** Saves a step when the person continues past it, so a reload resumes where they left off. */
+  onStepComplete?: (stepId: string, values: T) => Promise<StepSaveResult>;
+  initialStep?: number;
+  submitLabel: string; doneTitle: string; doneText: string;
 }) {
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(initialStep);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
   const step = steps[i];
   const last = i === steps.length - 1;
   const submitting = form.formState.isSubmitting;
+  const busy = submitting || saving;
+
+  /** Puts server errors on their fields, and returns to the first step with one. */
+  function showErrors(res: { error: string; fields?: Record<string, string> }) {
+    const bad = Object.keys(res.fields ?? {});
+    for (const k of bad) form.setError(k as Path<T>, { message: res.fields![k] });
+    const at = steps.findIndex((s) => s.fields.some((f) => bad.includes(f)));
+    if (at >= 0) setI(at);
+    setError(res.error);
+  }
 
   async function next() {
-    if (await form.trigger(step.fields)) setI((n) => n + 1);
+    setError(undefined);
+    if (!(await form.trigger(step.fields))) return;
+    if (onStepComplete) {
+      setSaving(true);
+      const res = await onStepComplete(step.id, form.getValues()).finally(() => setSaving(false));
+      if (!res.ok) return showErrors(res);
+    }
+    setI((n) => n + 1);
   }
 
   async function submit(values: T) {
@@ -42,11 +67,7 @@ export function Wizard<T extends FieldValues>({ form, steps, onSubmit, submitLab
     const res = await onSubmit(values);
     if (res.ok) return setDone(res.path);
     // Send the person back to the first step with a field the server rejected.
-    const bad = Object.keys(res.fields ?? {});
-    for (const k of bad) form.setError(k as Path<T>, { message: res.fields![k] });
-    const at = steps.findIndex((s) => s.fields.some((f) => bad.includes(f)));
-    if (at >= 0) setI(at);
-    setError(res.error);
+    showErrors(res);
   }
 
   if (done) return <SuccessScreen title={doneTitle} text={doneText} href={done} />;
@@ -86,12 +107,12 @@ export function Wizard<T extends FieldValues>({ form, steps, onSubmit, submitLab
       {error && <p role="alert" className="mt-8 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
 
       <div className="mt-10 flex items-center justify-between gap-3">
-        <Button type="button" variant="ghost" size="lg" className="h-12 rounded-full px-5" onClick={() => setI((n) => n - 1)} disabled={i === 0 || submitting}>
+        <Button type="button" variant="ghost" size="lg" className="h-12 rounded-full px-5" onClick={() => { setError(undefined); setI((n) => n - 1); }} disabled={i === 0 || busy}>
           <ArrowLeft className="size-4" />Back
         </Button>
         {last
           ? <Button key="submit" type="submit" size="lg" disabled={submitting} className="h-12 rounded-full px-7 text-[15px]">{submitting && <Loader2 aria-hidden className="size-4 animate-spin" />}{submitting ? "Submitting..." : submitLabel}</Button>
-          : <Button key="next" type="button" size="lg" className="h-12 rounded-full px-7 text-[15px]" onClick={next}>Continue<ArrowRight className="size-4" /></Button>}
+          : <Button key="next" type="button" size="lg" disabled={busy} className="h-12 rounded-full px-7 text-[15px]" onClick={next}>{saving ? <><Loader2 aria-hidden className="size-4 animate-spin" />Saving...</> : <>Continue<ArrowRight className="size-4" /></>}</Button>}
       </div>
     </form>
   );

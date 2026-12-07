@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthSwitchLink } from "@/components/auth/auth-switch-link";
+import { GoogleButton, OrDivider } from "@/components/auth/google-button";
 import { LoginForm } from "@/components/auth/login-form";
-import { canAccess, safeReturnPath } from "@/lib/auth/roles";
-import { getSessionUser } from "@/lib/auth/session";
+import { SignedInRedirect } from "@/components/auth/signed-in-redirect";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -21,18 +20,19 @@ export default function Page({ searchParams }: PageProps<"/login">) {
     >
       <Suspense fallback={<div aria-hidden className="h-72" />}>
         <SignedInRedirect searchParams={searchParams} />
-        <LoginForm />
+        <div className="space-y-6">
+          <GoogleSignIn searchParams={searchParams} />
+          <OrDivider />
+          <LoginForm />
+        </div>
         <p className="mt-7 text-center text-sm text-muted-foreground">New here? <AuthSwitchLink href="/register">Create an account</AuthSwitchLink></p>
       </Suspense>
     </AuthShell>
   );
 }
 
-/** Someone already signed in goes back to where they were heading, or their dashboard. */
-async function SignedInRedirect({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
-  const user = await getSessionUser();
-  if (!user) return null;
+/** New Google accounts made from here are riders; drivers and fleets sign up on their own pages. */
+async function GoogleSignIn({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
   const { next } = await searchParams;
-  const target = safeReturnPath(typeof next === "string" ? next : null);
-  redirect(target && canAccess(user.role, target) ? target : user.path);
+  return <GoogleButton next={typeof next === "string" ? next : null} />;
 }

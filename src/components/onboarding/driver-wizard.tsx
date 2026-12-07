@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { addDays, addYears, parseISO, subYears } from "date-fns";
@@ -7,21 +8,21 @@ import { z } from "zod";
 import { DatePicker, formatDateLabel } from "@/components/common/date-picker";
 import { FormField } from "@/components/common/field";
 import { PhoneInput } from "@/components/common/phone-input";
-import { PasswordInput } from "@/components/common/password-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signUp } from "@/lib/auth/actions";
+import type { DriverDocument, DriverProfile } from "@/lib/api/types";
+import { finishOnboarding, recordDriverDocument, saveOnboardingStep, type StepResult } from "@/lib/onboarding/actions";
 import { phoneSchema } from "@/lib/phone";
+import { DocumentUpload, type UploadedFile } from "./document-upload";
 import { ReviewList, Wizard, type WizardResult, type WizardStep } from "./wizard";
 
 const eighteenYearsAgo = () => { const d = new Date(); d.setFullYear(d.getFullYear() - 18); return d; };
+const uploaded = (message: string) => z.custom<UploadedFile>((v) => !!v && typeof v === "object" && "storageKey" in v, message);
 
 const schema = z.object({
-  email: z.string().email("Enter a valid email"),
+  legalName: z.string().trim().min(2, "Legal full name is required").max(120),
   phone: phoneSchema,
-  password: z.string().min(10, "At least 10 characters").max(200),
-  legalName: z.string().trim().min(2, "Legal full name is required"),
   dob: z.string().min(1, "Date of birth is required").refine((v) => parseISO(v) <= eighteenYearsAgo(), "You must be at least 18"),
   street: z.string().trim().min(3, "Street address is required"),
   city: z.string().trim().min(2, "City is required"),
@@ -30,60 +31,86 @@ const schema = z.object({
   licenseNumber: z.string().trim().min(4, "License number is required").max(32),
   licenseState: z.string().regex(/^[A-Za-z]{2}$/, "2-letter state"),
   licenseExpiry: z.string().min(1, "Expiry date is required").refine((v) => parseISO(v) > new Date(), "This license has expired"),
-  consentBackground: z.boolean().refine((v) => v, "Consent is required to proceed"),
-  consentAccuracy: z.boolean().refine((v) => v, "Please confirm your information is accurate"),
+  insurance: uploaded("Upload your insurance card or policy"),
+  insuranceExpiry: z.string().min(1, "Expiry date is required").refine((v) => parseISO(v) > new Date(), "This insurance has expired"),
+  selfie: uploaded("Take or upload a selfie"),
   emergencyName: z.string().trim().min(2, "Contact name is required"),
   emergencyPhone: phoneSchema,
+  consentBackground: z.boolean().refine((v) => v, "Consent is required to proceed"),
+  consentAccuracy: z.boolean().refine((v) => v, "Please confirm your information is accurate"),
 });
 type Values = z.infer<typeof schema>;
 
 /** API field names, mapped back to this form's fields so server errors land on the right input. */
 const API_FIELDS: Record<string, keyof Values> = {
-  name: "legalName", email: "email", phone: "phone", password: "password", dateOfBirth: "dob", addressLine: "street",
-  city: "city", state: "state", postalCode: "zip", licenseNumber: "licenseNumber", licenseState: "licenseState",
-  licenseExpiresAt: "licenseExpiry", emergencyContactName: "emergencyName", emergencyContactPhone: "emergencyPhone",
+  name: "legalName", phone: "phone", dateOfBirth: "dob", addressLine: "street", city: "city", state: "state", postalCode: "zip",
+  licenseNumber: "licenseNumber", licenseState: "licenseState", licenseExpiresAt: "licenseExpiry",
+  emergencyContactName: "emergencyName", emergencyContactPhone: "emergencyPhone",
 };
+const DOC_FIELDS: Record<string, keyof Values> = { expiresAt: "insuranceExpiry", storageKey: "insurance" };
 
-async function apply(v: Values): Promise<WizardResult> {
-  const res = await signUp(
-    { role: "DRIVER", name: v.legalName, email: v.email, password: v.password, phone: v.phone },
-    {
-      path: "/drivers/me",
-      body: {
-        dateOfBirth: v.dob, addressLine: v.street, city: v.city, state: v.state.toUpperCase(), postalCode: v.zip,
-        licenseNumber: v.licenseNumber, licenseState: v.licenseState.toUpperCase(), licenseExpiresAt: v.licenseExpiry,
-        emergencyContactName: v.emergencyName, emergencyContactPhone: v.emergencyPhone,
-      },
-    },
-  );
+function withFormFields(res: StepResult, map: Record<string, keyof Values>): StepResult {
   if (res.ok) return res;
-  const fields = Object.fromEntries(Object.entries(res.fields ?? {}).map(([k, m]) => [API_FIELDS[k] ?? k, m]));
-  return { ...res, fields };
+  return { ...res, fields: Object.fromEntries(Object.entries(res.fields ?? {}).map(([k, m]) => [map[k] ?? k, m])) };
 }
 
-export function DriverWizard() {
+const day = (iso: string | null) => iso?.slice(0, 10) ?? "";
+
+/** A document already on file, shown through the private document route. */
+function onFile(doc: DriverDocument | undefined): UploadedFile | undefined {
+  if (!doc) return undefined;
+  const fileName = doc.storageKey.split("/").pop() ?? doc.type.toLowerCase();
+  return { storageKey: doc.storageKey, fileName, isImage: !/\.pdf$/i.test(fileName), previewUrl: `/api/documents/${doc.id}` };
+}
+
+/** What the driver has already given, from the API. */
+export type DriverOnboardingData = {
+  name: string;
+  phone: string | null;
+  driverId: string;
+  profile: DriverProfile;
+  documents: DriverDocument[];
+};
+
+/**
+ * The required steps after a driver signs up. Each step is saved as they
+ * continue, so they pick up where they left off; the dashboard stays closed
+ * until every step is done.
+ */
+export function DriverWizard({ data }: { data: DriverOnboardingData }) {
+  const p = data.profile;
+  const insuranceDoc = data.documents.find((d) => d.type === "INSURANCE");
+  const selfieDoc = data.documents.find((d) => d.type === "SELFIE");
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     mode: "onTouched",
-    defaultValues: { dob: "", licenseExpiry: "", consentBackground: false, consentAccuracy: false },
+    defaultValues: {
+      legalName: data.name, phone: data.phone ?? "", dob: day(p.dateOfBirth),
+      street: p.addressLine ?? "", city: p.city ?? "", state: p.state ?? "", zip: p.postalCode ?? "",
+      licenseNumber: p.licenseNumber ?? "", licenseState: p.licenseState ?? "", licenseExpiry: day(p.licenseExpiresAt),
+      insurance: onFile(insuranceDoc), insuranceExpiry: day(insuranceDoc?.expiresAt ?? null), selfie: onFile(selfieDoc),
+      emergencyName: p.emergencyContactName ?? "", emergencyPhone: p.emergencyContactPhone ?? "",
+      consentBackground: false, consentAccuracy: false,
+    },
+  });
+  // What's already recorded, so continuing without changing a document doesn't record it again.
+  const recorded = useRef({
+    INSURANCE: insuranceDoc ? `${insuranceDoc.storageKey}|${day(insuranceDoc.expiresAt)}` : "",
+    SELFIE: selfieDoc?.storageKey ?? "",
   });
   const reg = form.register;
   const e = form.formState.errors;
 
   const steps: WizardStep<Values>[] = [
-    { id: "account", title: "Create your account", fields: ["email", "phone", "password"], render: () => (<>
-      <FormField id="email" label="Email" error={e.email}><Input id="email" type="email" autoComplete="email" {...reg("email")} aria-invalid={!!e.email} /></FormField>
-      <FormField id="phone" label="Mobile phone" error={e.phone}><Controller name="phone" control={form.control} render={({ field }) => <PhoneInput id="phone" value={field.value} onChange={field.onChange} onBlur={field.onBlur} ref={field.ref} aria-invalid={!!e.phone} />} /></FormField>
-      <FormField id="password" label="Password" error={e.password} hint="At least 10 characters"><PasswordInput id="password" autoComplete="new-password" {...reg("password")} aria-invalid={!!e.password} /></FormField>
-    </>) },
-    { id: "personal", title: "Personal information", description: "Must match your government-issued ID.", fields: ["legalName", "dob", "street", "city", "state", "zip"], render: () => (<>
+    { id: "personal", title: "Personal information", description: "Must match your government-issued ID.", fields: ["legalName", "phone", "dob", "street", "city", "state", "zip"], render: () => (<>
       <FormField id="legalName" label="Legal full name" error={e.legalName}><Input id="legalName" autoComplete="name" {...reg("legalName")} aria-invalid={!!e.legalName} /></FormField>
+      <FormField id="phone" label="Mobile phone" error={e.phone}><Controller name="phone" control={form.control} render={({ field }) => <PhoneInput id="phone" value={field.value} onChange={field.onChange} onBlur={field.onBlur} ref={field.ref} aria-invalid={!!e.phone} />} /></FormField>
       <FormField id="dob" label="Date of birth" error={e.dob}><Controller name="dob" control={form.control} render={({ field }) => <DatePicker id="dob" startView="year" placeholder="Select your date of birth" min={subYears(new Date(), 100)} max={eighteenYearsAgo()} rangeMessage="You must be at least 18" value={field.value} onChange={field.onChange} onBlur={field.onBlur} ref={field.ref} aria-invalid={!!e.dob} />} /></FormField>
       <FormField id="street" label="Residential address" error={e.street}><Input id="street" autoComplete="street-address" {...reg("street")} aria-invalid={!!e.street} /></FormField>
       <div className="grid grid-cols-[1fr_5rem_6rem] gap-3">
-        <FormField id="city" label="City" error={e.city}><Input id="city" {...reg("city")} aria-invalid={!!e.city} /></FormField>
-        <FormField id="state" label="State" error={e.state}><Input id="state" maxLength={2} {...reg("state")} aria-invalid={!!e.state} /></FormField>
-        <FormField id="zip" label="ZIP" error={e.zip}><Input id="zip" inputMode="numeric" {...reg("zip")} aria-invalid={!!e.zip} /></FormField>
+        <FormField id="city" label="City" error={e.city}><Input id="city" autoComplete="address-level2" {...reg("city")} aria-invalid={!!e.city} /></FormField>
+        <FormField id="state" label="State" error={e.state}><Input id="state" maxLength={2} autoComplete="address-level1" {...reg("state")} aria-invalid={!!e.state} /></FormField>
+        <FormField id="zip" label="ZIP" error={e.zip}><Input id="zip" inputMode="numeric" autoComplete="postal-code" {...reg("zip")} aria-invalid={!!e.zip} /></FormField>
       </div>
     </>) },
     { id: "license", title: "Driver's license", description: "We check it during verification and remind you before it expires. You can't take jobs with an expired license.", fields: ["licenseNumber", "licenseState", "licenseExpiry"], render: () => (<>
@@ -92,24 +119,75 @@ export function DriverWizard() {
         <FormField id="licenseState" label="State" error={e.licenseState}><Input id="licenseState" maxLength={2} {...reg("licenseState")} aria-invalid={!!e.licenseState} /></FormField>
       </div>
       <FormField id="licenseExpiry" label="Expiration date" error={e.licenseExpiry}><Controller name="licenseExpiry" control={form.control} render={({ field }) => <DatePicker id="licenseExpiry" placeholder="Select expiration date" min={addDays(new Date(), 1)} max={addYears(new Date(), 15)} rangeMessage="This license has expired" value={field.value} onChange={field.onChange} onBlur={field.onBlur} ref={field.ref} aria-invalid={!!e.licenseExpiry} />} /></FormField>
-      <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">Document uploads aren&apos;t available yet. Our verification team will contact you for copies of your license and other documents.</p>
     </>) },
-    { id: "consent", title: "Background verification", description: "Checks are run through compliant providers. You cannot accept jobs until you are approved.", fields: ["consentBackground", "consentAccuracy"], render: (f) => (<>
+    { id: "insurance", title: "Proof of insurance", description: "Upload your current auto insurance card or policy page. Our team checks it before you can take jobs.", fields: ["insurance", "insuranceExpiry"], render: () => (<>
+      <FormField id="insurance" label="Insurance document" error={e.insurance as never}><Controller name="insurance" control={form.control} render={({ field }) => <DocumentUpload id="insurance" driverId={data.driverId} type="INSURANCE" value={field.value} onChange={(f) => { field.onChange(f); field.onBlur(); }} invalid={!!e.insurance} />} /></FormField>
+      <FormField id="insuranceExpiry" label="Insurance expiration date" error={e.insuranceExpiry}><Controller name="insuranceExpiry" control={form.control} render={({ field }) => <DatePicker id="insuranceExpiry" placeholder="Select expiration date" min={addDays(new Date(), 1)} max={addYears(new Date(), 3)} rangeMessage="This insurance has expired" value={field.value} onChange={field.onChange} onBlur={field.onBlur} ref={field.ref} aria-invalid={!!e.insuranceExpiry} />} /></FormField>
+    </>) },
+    { id: "selfie", title: "Take a selfie", description: "So we can confirm it's really you. Only our verification team sees it.", fields: ["selfie"], render: () => (
+      <FormField id="selfie" label="Selfie" error={e.selfie as never}><Controller name="selfie" control={form.control} render={({ field }) => <DocumentUpload id="selfie" driverId={data.driverId} type="SELFIE" value={field.value} onChange={(f) => { field.onChange(f); field.onBlur(); }} invalid={!!e.selfie} />} /></FormField>
+    ) },
+    { id: "finish", title: "Emergency contact and consent", description: "Last step. Our team reviews your application once you submit it.", fields: ["emergencyName", "emergencyPhone", "consentBackground", "consentAccuracy"], render: (f) => { const v = f.getValues(); return (<>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField id="emergencyName" label="Emergency contact name" error={e.emergencyName}><Input id="emergencyName" {...reg("emergencyName")} aria-invalid={!!e.emergencyName} /></FormField>
+        <FormField id="emergencyPhone" label="Emergency contact phone" error={e.emergencyPhone}><Controller name="emergencyPhone" control={form.control} render={({ field }) => <PhoneInput id="emergencyPhone" autoComplete="off" value={field.value} onChange={field.onChange} onBlur={field.onBlur} ref={field.ref} aria-invalid={!!e.emergencyPhone} />} /></FormField>
+      </div>
+      <ReviewList rows={[
+        ["Legal name", v.legalName], ["Date of birth", formatDateLabel(v.dob)], ["Address", `${v.street}, ${v.city}, ${v.state?.toUpperCase()} ${v.zip}`],
+        ["License", `${v.licenseNumber} (${v.licenseState?.toUpperCase()}) · expires ${formatDateLabel(v.licenseExpiry)}`],
+        ["Insurance", v.insurance ? `Uploaded · expires ${formatDateLabel(v.insuranceExpiry)}` : undefined], ["Selfie", v.selfie ? "Uploaded" : undefined],
+      ]} />
       {([["consentBackground", "I consent to a criminal background check, motor vehicle record check and sex offender registry check."], ["consentAccuracy", "I confirm all information and documents I provide are accurate."]] as const).map(([k, text]) => (
         <div key={k} className="space-y-1">
-          <div className="flex items-start gap-2"><Checkbox id={k} checked={f.watch(k)} onCheckedChange={(v) => f.setValue(k, v === true, { shouldValidate: true })} /><Label htmlFor={k} className="text-sm font-normal leading-snug">{text}</Label></div>
+          <div className="flex items-start gap-2"><Checkbox id={k} checked={f.watch(k)} onCheckedChange={(c) => f.setValue(k, c === true, { shouldValidate: true })} /><Label htmlFor={k} className="text-sm font-normal leading-snug">{text}</Label></div>
           {e[k] && <p role="alert" className="text-xs text-destructive">{e[k]?.message}</p>}
         </div>
       ))}
-    </>) },
-    { id: "emergency", title: "Emergency contact", fields: ["emergencyName", "emergencyPhone"], render: () => (<>
-      <FormField id="emergencyName" label="Contact name" error={e.emergencyName}><Input id="emergencyName" {...reg("emergencyName")} aria-invalid={!!e.emergencyName} /></FormField>
-      <FormField id="emergencyPhone" label="Contact phone" error={e.emergencyPhone}><Controller name="emergencyPhone" control={form.control} render={({ field }) => <PhoneInput id="emergencyPhone" autoComplete="off" value={field.value} onChange={field.onChange} onBlur={field.onBlur} ref={field.ref} aria-invalid={!!e.emergencyPhone} />} /></FormField>
-    </>) },
-    { id: "review", title: "Review and submit", fields: [], render: (f) => { const v = f.getValues(); return (
-      <ReviewList rows={[["Email", v.email], ["Legal name", v.legalName], ["Date of birth", formatDateLabel(v.dob)], ["Address", `${v.street}, ${v.city}, ${v.state?.toUpperCase()} ${v.zip}`], ["License", `${v.licenseNumber} (${v.licenseState?.toUpperCase()}) · expires ${formatDateLabel(v.licenseExpiry)}`], ["Emergency contact", v.emergencyName]]} />
-    ); } },
+    </>); } },
   ];
 
-  return <Wizard form={form} steps={steps} onSubmit={apply} submitLabel="Submit application" doneTitle="Application submitted" doneText="Thanks! You're signed in. Our team will review your license and background checks. You can accept jobs once you're approved and a fleet assigns you an approved vehicle." />;
+  async function saveStep(id: string, v: Values): Promise<StepResult> {
+    if (id === "personal") {
+      return withFormFields(await saveOnboardingStep({
+        account: { name: v.legalName, phone: v.phone },
+        profile: { path: "/drivers/me", body: { dateOfBirth: v.dob, addressLine: v.street, city: v.city, state: v.state.toUpperCase(), postalCode: v.zip } },
+      }), API_FIELDS);
+    }
+    if (id === "license") {
+      return withFormFields(await saveOnboardingStep({
+        profile: { path: "/drivers/me", body: { licenseNumber: v.licenseNumber, licenseState: v.licenseState.toUpperCase(), licenseExpiresAt: v.licenseExpiry } },
+      }), API_FIELDS);
+    }
+    if (id === "insurance" || id === "selfie") {
+      const type = id === "insurance" ? "INSURANCE" : "SELFIE";
+      const file = id === "insurance" ? v.insurance : v.selfie;
+      const key = type === "INSURANCE" ? `${file.storageKey}|${v.insuranceExpiry}` : file.storageKey;
+      if (recorded.current[type] === key) return { ok: true };
+      const res = withFormFields(await recordDriverDocument({ type, storageKey: file.storageKey, expiresAt: type === "INSURANCE" ? v.insuranceExpiry : undefined }), type === "INSURANCE" ? DOC_FIELDS : { storageKey: "selfie" });
+      if (res.ok) recorded.current[type] = key;
+      return res;
+    }
+    return { ok: true };
+  }
+
+  async function submit(v: Values): Promise<WizardResult> {
+    const saved = withFormFields(await saveOnboardingStep({
+      profile: { path: "/drivers/me", body: { emergencyContactName: v.emergencyName, emergencyContactPhone: v.emergencyPhone } },
+    }), API_FIELDS);
+    if (!saved.ok) return saved;
+    return finishOnboarding();
+  }
+
+  // Resume at the first step with anything still missing.
+  const values = form.getValues();
+  const firstMissing = steps.findIndex((s) => s.id !== "finish" && !schema.pick(Object.fromEntries(s.fields.map((f) => [f, true])) as never).safeParse(values).success);
+  const start = firstMissing === -1 ? steps.length - 1 : firstMissing;
+
+  return (
+    <Wizard
+      form={form} steps={steps} onStepComplete={saveStep} onSubmit={submit} initialStep={start}
+      submitLabel="Submit application" doneTitle="Application submitted"
+      doneText="Thanks! Our team will review your license, insurance, selfie and background checks. You can accept jobs once you're approved and a fleet assigns you an approved vehicle."
+    />
+  );
 }

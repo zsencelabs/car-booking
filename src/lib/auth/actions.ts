@@ -6,7 +6,7 @@ import { z } from "zod";
 import { api, ApiError, clearSessionCookies, errorMessage, setSessionCookies } from "@/lib/api/server";
 import { REFRESH_COOKIE } from "@/lib/api/tokens";
 import type { AuthResult } from "@/lib/api/types";
-import { canAccess, ROLE_INFO, roleFromApi, safeReturnPath } from "./roles";
+import { canAccess, homePath, ROLE_INFO, roleFromApi, safeReturnPath } from "./roles";
 
 export type FormState = { error?: string; fields?: Record<string, string> } | undefined;
 
@@ -52,7 +52,8 @@ export async function signUp(
     return { ok: false, error: errorMessage(error), fields: error instanceof ApiError ? error.fields : undefined };
   }
   await setSessionCookies(result);
-  const path = ROLE_INFO[roleFromApi(result.user.role)].path;
+  // A new driver or fleet always starts at onboarding.
+  const path = homePath(roleFromApi(result.user.role), false);
   if (profile) {
     try {
       // The new access token isn't readable from the cookie jar until the next request, so send it directly.
@@ -66,6 +67,35 @@ export async function signUp(
     }
   }
   return { ok: true, path };
+}
+
+/**
+ * "Sign in with Google": the browser got an ID token from Google, and the API
+ * checks it. Signs in an existing account (any role), or creates one with
+ * `role`. New drivers and fleets go on to onboarding.
+ */
+export async function googleSignIn(input: {
+  idToken: string;
+  role?: "CUSTOMER" | "DRIVER" | "PROVIDER";
+  next?: string | null;
+}): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
+  let result: AuthResult & { created: boolean };
+  try {
+    result = await api<AuthResult & { created: boolean }>("/auth/google", {
+      method: "POST",
+      body: { idToken: input.idToken, role: input.role ?? "CUSTOMER" },
+      auth: false,
+    });
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+  await setSessionCookies(result);
+  const role = roleFromApi(result.user.role);
+  if (result.created) return { ok: true, path: homePath(role, role === "customer") };
+  // An existing account: back to where they were heading, else their dashboard (which sends
+  // anyone with unfinished onboarding on to it).
+  const target = safeReturnPath(input.next);
+  return { ok: true, path: target && canAccess(role, target) ? target : ROLE_INFO[role].path };
 }
 
 export async function logout() {

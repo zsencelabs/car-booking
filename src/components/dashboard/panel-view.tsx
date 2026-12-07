@@ -160,6 +160,13 @@ function Row({ row, index }: { row: DashboardRow; index: number }) {
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{row.title}</p>
         <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{row.meta}</p>
+        {row.links && row.links.length > 0 && (
+          <p className="mt-1 flex flex-wrap gap-x-3 text-xs">
+            {row.links.map((l) => (
+              <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="relative z-10 font-medium text-brand-ink hover:underline">{l.label}</a>
+            ))}
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-3">
         {row.value && <span className="text-sm font-semibold tabular-nums">{row.value}</span>}

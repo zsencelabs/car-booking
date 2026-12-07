@@ -22,9 +22,21 @@ export type Me = {
   status: "ACTIVE" | "SUSPENDED";
   driverId: string | null;
   providerId: string | null;
+  /** Drivers and fleets must finish onboarding before using their dashboard. Always complete for others. */
+  onboarding: { complete: boolean; missing: string[] };
 };
 
-export type AuthResult = { user: Omit<Me, "driverId" | "providerId">; accessToken: string; refreshToken: string };
+export type AuthResult = { user: Omit<Me, "driverId" | "providerId" | "onboarding">; accessToken: string; refreshToken: string };
+
+/** A file a driver uploaded during onboarding. `storageKey` is its pathname in the private Blob store. */
+export type DriverDocument = {
+  id: string;
+  type: "SELFIE" | "INSURANCE";
+  storageKey: string;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
+  expiresAt: string | null;
+  createdAt: string;
+};
 
 export type Category = {
   id: string;
@@ -223,7 +235,7 @@ export type Compensation = {
   effectiveAt: string;
 };
 
-export type AdminDriver = DriverProfile & { user: { id: string; name: string; email: string; status: string } };
+export type AdminDriver = DriverProfile & { user: { id: string; name: string; email: string; status: string }; documents?: DriverDocument[] };
 export type AdminProvider = Provider & { _count: { vehicles: number; drivers: number } };
 
 export type AdminUser = { id: string; email: string; name: string; role: ApiRole; status: "ACTIVE" | "SUSPENDED"; createdAt: string };

@@ -25,7 +25,11 @@ export type RowAction = {
   disabled?: string;
 };
 
-export type DashboardRow = { id: string; title: string; meta: string; value?: string; status?: string; href?: string; actions?: RowAction[] };
+export type DashboardRow = {
+  id: string; title: string; meta: string; value?: string; status?: string; href?: string; actions?: RowAction[];
+  /** Files to open in a new tab, e.g. a driver's selfie and insurance for review. */
+  links?: { label: string; href: string }[];
+};
 export type DashboardSection = { title: string; rows: DashboardRow[]; empty?: string };
 export type DashboardStat = { k: string; v: string };
 export type DashboardChart = { title: string; caption: string; prefix?: string; bars: { label: string; value: number }[] };

@@ -10,6 +10,17 @@ export const ROLE_INFO: Record<Role, { label: string; path: string }> = {
   admin: { label: "Admin", path: "/dashboard/admin" },
 };
 
+/** Where drivers and fleets finish signing up. They can't use their dashboard until it's done. */
+export const ONBOARDING_PATH: Partial<Record<Role, string>> = {
+  driver: "/drivers/onboarding",
+  provider: "/providers/onboarding",
+};
+
+/** Where a signed-in user belongs: their onboarding while it's unfinished, otherwise their dashboard. */
+export function homePath(role: Role, onboardingComplete: boolean) {
+  return (!onboardingComplete && ONBOARDING_PATH[role]) || ROLE_INFO[role].path;
+}
+
 export const roleFromApi = (role: ApiRole): Role => role.toLowerCase() as Role;
 
 /** What the UI knows about the signed-in user. */
@@ -19,9 +30,11 @@ export type SessionUser = {
   email: string;
   role: Role;
   label: string;
+  /** Where they belong: see `homePath`. */
   path: string;
   driverId: string | null;
   providerId: string | null;
+  onboardingComplete: boolean;
 };
 
 /** Whether a role may open a path. Non-dashboard paths are public. */
