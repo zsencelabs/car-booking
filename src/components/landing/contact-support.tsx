@@ -16,9 +16,9 @@ const CHANNELS: { icon: LucideIcon; label: string; value: string; href: string; 
 
 export function ContactSupport() {
   return (
-    <section className="border-t bg-background py-24 md:py-32">
+    <section className="border-t bg-background py-12 md:py-24 lg:py-32">
       <div className="mx-auto max-w-site px-4">
-        <div className="mb-14 grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-16">
+        <div className="mb-8 grid gap-6 md:mb-14 lg:grid-cols-2 lg:items-end lg:gap-16">
           <div>
             <p className="eyebrow mb-5">08 — Contact &amp; support</p>
             <h2 className="display text-4xl md:text-6xl">

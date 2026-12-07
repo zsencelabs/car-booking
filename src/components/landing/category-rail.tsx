@@ -31,9 +31,9 @@ export function CategoryRail({ categories }: { categories: VehicleCategory[] }) 
   }
 
   return (
-    <section className="dark relative isolate overflow-hidden bg-background py-24 text-foreground md:py-32">
+    <section className="dark relative isolate overflow-hidden bg-background py-12 text-foreground md:py-24 lg:py-32">
       <div className="mx-auto max-w-site px-4">
-        <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
+        <div className="mb-8 flex flex-wrap md:mb-14 items-end justify-between gap-6">
           <div>
             <p className="eyebrow mb-5">02 — The fleet</p>
             <h2 className="display text-4xl md:text-6xl">

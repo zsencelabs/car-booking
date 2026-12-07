@@ -40,7 +40,7 @@ export function ReadyToBook() {
   const pick = (i: number) => { setTouched(true); setSel(i); };
 
   return (
-    <section className="dark relative isolate overflow-hidden bg-background py-24 text-foreground md:py-32">
+    <section className="dark relative isolate overflow-hidden bg-background py-12 text-foreground md:py-24 lg:py-32">
       {/* backdrop: drifting route lines, a glow that follows the selection, grain */}
       <div aria-hidden className="absolute inset-0 -z-10">
         <svg viewBox="0 0 1200 600" preserveAspectRatio="none" className="absolute inset-0 size-full opacity-50" fill="none">
@@ -67,7 +67,7 @@ export function ReadyToBook() {
       </div>
 
       <div ref={ref} className="mx-auto max-w-site px-4">
-        <div className="mb-14 grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-16">
+        <div className="mb-8 grid gap-6 md:mb-14 lg:grid-cols-2 lg:items-end lg:gap-16">
           <div>
             <p className="eyebrow mb-5">07 — Ready to book</p>
             <h2 className="display text-4xl md:text-6xl">

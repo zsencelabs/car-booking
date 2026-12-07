@@ -12,7 +12,7 @@ export function FinalCta() {
   const [pickupCode, setPickupCode] = useState<string>();
 
   return (
-    <section className="dark relative isolate overflow-hidden bg-background py-28 text-foreground md:py-40">
+    <section className="dark relative isolate overflow-hidden bg-background py-16 text-foreground md:py-28 lg:py-40">
       <svg aria-hidden viewBox="0 0 1200 400" preserveAspectRatio="none" className="absolute inset-0 -z-10 size-full opacity-60" fill="none">
         <motion.path
           d="M-20 330 C 200 330, 260 120, 480 140 S 760 320, 980 220 S 1160 60, 1240 80"

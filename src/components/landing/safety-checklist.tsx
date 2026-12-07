@@ -8,14 +8,14 @@ type Feature = { title: string; text: string };
 
 export function SafetyChecklist({ groups, features }: { groups: readonly Group[]; features: readonly Feature[] }) {
   return (
-    <section className="border-t py-24 md:py-32">
+    <section className="border-t py-12 md:py-24 lg:py-32">
       <div className="mx-auto grid max-w-site gap-16 px-4 lg:grid-cols-[1fr_1.1fr]">
         <div className="lg:sticky lg:top-32 lg:self-start">
           <p className="eyebrow mb-5">05 — Safety</p>
           <h2 className="display text-4xl md:text-6xl">
             <MaskLines lines={["Nobody drives", "until every", "check passes."]} />
           </h2>
-          <dl className="mt-12 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          <dl className="mt-8 grid md:mt-12 gap-x-8 gap-y-6 sm:grid-cols-2">
             {features.map((f) => (
               <div key={f.title}>
                 <dt className="text-sm font-medium">{f.title}</dt>
