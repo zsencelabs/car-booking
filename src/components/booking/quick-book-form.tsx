@@ -281,7 +281,7 @@ export function QuickBookForm({
           >
             <div className="grid grid-cols-2 gap-3 pt-0.5">
               <Field id="date" label="Date" error={errors.date}>
-                <DatePicker id="date" min={minDate} max={maxDate} value={draft.date} onChange={setDate} placeholder="Choose a date" aria-invalid={!!errors.date} />
+                <DatePicker id="date" short min={minDate} max={maxDate} value={draft.date} onChange={setDate} placeholder="Choose a date" aria-invalid={!!errors.date} />
               </Field>
               <Field id="time" label="Time" error={errors.time}>
                 <TimePicker id="time" value={draft.time} minTime={minTime} onChange={(v) => set("time", v)} invalid={!!errors.time} />

@@ -2,8 +2,9 @@ import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Steps up to and including `current` show as done; `current` is highlighted. */
-export function StatusTimeline({ steps, current }: { steps: string[]; current: string }) {
-  const idx = steps.indexOf(current);
+/** `done` ticks every step, including the last (a finished ride). */
+export function StatusTimeline({ steps, current, done }: { steps: string[]; current: string; done?: boolean }) {
+  const idx = done ? steps.length : steps.indexOf(current);
   return (
     <ol className="space-y-4">
       {steps.map((s, i) => (

@@ -1,10 +1,11 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["Ride details", "Choose vehicle", "Review & pay", "Confirmed"];
+const STEPS = ["Ride details", "Choose vehicle", "Review & confirm", "Confirmed"];
 
 export function BookingStepper({ current }: { current: 1 | 2 | 3 | 4 }) {
   return (
+    <div>
     <ol aria-label="Booking progress" className="flex items-center gap-2 text-sm">
       {STEPS.map((label, i) => {
         const n = i + 1;
@@ -24,5 +25,10 @@ export function BookingStepper({ current }: { current: 1 | 2 | 3 | 4 }) {
         );
       })}
     </ol>
+    {/* Phones have no room for the labels beside the dots. */}
+    <p className="mt-3 text-xs text-muted-foreground sm:hidden">
+      Step {current} of {STEPS.length} · <span className="font-medium text-foreground">{STEPS[current - 1]}</span>
+    </p>
+    </div>
   );
 }

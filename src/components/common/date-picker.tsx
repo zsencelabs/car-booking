@@ -39,7 +39,7 @@ const iconButton = "grid size-9 shrink-0 place-items-center rounded-full text-mu
 const headerButton = "inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm font-semibold outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function DatePicker({
-  id, value, onChange, onBlur, ref, min, max, placeholder = "Select a date", startView = "day", rangeMessage = "That date isn't available", "aria-invalid": invalid, variant = "field", popoverClassName,
+  id, value, onChange, onBlur, ref, min, max, placeholder = "Select a date", startView = "day", rangeMessage = "That date isn't available", "aria-invalid": invalid, variant = "field", short, popoverClassName,
 }: {
   id: string;
   value?: string;
@@ -54,6 +54,8 @@ export function DatePicker({
   "aria-invalid"?: boolean;
   /** `bare` drops the border and icons, for a trigger sitting inside a labelled segment of its own. */
   variant?: "field" | "bare";
+  /** Show the picked date as "Tue, Dec 8", for narrow fields. */
+  short?: boolean;
   /** Extra classes for the popup, e.g. `dark` when the trigger sits in a dark-themed section. */
   popoverClassName?: string;
 }) {
@@ -136,7 +138,7 @@ export function DatePicker({
           "block w-full truncate rounded-md bg-transparent text-left text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
           !selected && "text-muted-foreground",
         ) : cn(
-          "flex h-12 w-full min-w-0 items-center gap-3 rounded-xl border border-input bg-background shadow-xs px-4 text-left text-base outline-none transition-colors hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-ring data-popup-open:ring-3 data-popup-open:ring-ring/50 md:text-sm dark:bg-input/30",
+          "flex h-12 w-full min-w-0 items-center gap-2 rounded-xl border border-input bg-background shadow-xs px-3 text-left sm:gap-3 sm:px-4 text-base outline-none transition-colors hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:border-ring data-popup-open:ring-3 data-popup-open:ring-ring/50 md:text-sm dark:bg-input/30",
           invalid && "border-destructive ring-3 ring-destructive/20 hover:border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20 dark:border-destructive/50 dark:ring-destructive/40",
         )}
       >
@@ -144,7 +146,7 @@ export function DatePicker({
           <>
             <CalendarDays aria-hidden className="size-[18px] shrink-0 text-muted-foreground" />
             <span className={cn("min-w-0 flex-1 truncate", !selected && "text-muted-foreground")}>
-              {selected ? format(selected, "MMMM d, yyyy") : placeholder}
+              {selected ? format(selected, short ? "EEE, MMM d" : "MMMM d, yyyy") : placeholder}
             </span>
             <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
           </>

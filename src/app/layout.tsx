@@ -21,7 +21,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      {/* Room below the footer on phones when a bar is pinned to the bottom (the booking confirm button). */}
+      <body className="min-h-full flex flex-col max-md:has-[[data-sticky-cta]]:pb-22">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           {children}
           <Toaster richColors position="top-center" />

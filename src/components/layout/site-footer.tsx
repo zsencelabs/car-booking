@@ -25,7 +25,7 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="relative isolate mt-auto overflow-hidden border-t bg-background text-foreground">
+    <footer className="relative isolate mt-auto overflow-hidden border-t bg-background text-foreground print:hidden">
       <div aria-hidden className="absolute inset-0 -z-10">
         <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_15%_0%,color-mix(in_oklch,var(--foreground)_6%,transparent),transparent_70%)]" />
         <div className="grain absolute inset-0 opacity-[0.05]" />

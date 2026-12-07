@@ -1,6 +1,7 @@
 import { CalendarDays, MapPin, Navigation, Users } from "lucide-react";
 import type { QuoteRoute } from "@/lib/api/types";
 import { tripLabel } from "@/lib/booking";
+import { tripWhen } from "./trip-strip";
 import { money } from "@/lib/format";
 import type { BookingDraft } from "@/types";
 import { RouteMap, type DroppedPlace } from "./route-map";
@@ -32,7 +33,7 @@ export function BookingSummary({ draft, route, fare, editable, onDestinationChan
       <dl className="space-y-3 text-sm">
         <div className="flex gap-3"><MapPin className="mt-0.5 size-4 shrink-0 text-brand-ink" /><div><dt className="text-xs text-muted-foreground">Pickup</dt><dd>{draft.pickup || "—"}</dd></div></div>
         <div className="flex gap-3"><Navigation className="mt-0.5 size-4 shrink-0 text-brand-ink" /><div><dt className="text-xs text-muted-foreground">Destination</dt><dd>{draft.destination || "—"}</dd></div></div>
-        <div className="flex gap-3"><CalendarDays className="mt-0.5 size-4 shrink-0 text-brand-ink" /><div><dt className="text-xs text-muted-foreground">{tripLabel(draft.tripType)}</dt><dd>{draft.tripType === "immediate" ? "As soon as possible" : draft.date ? `${draft.date} at ${draft.time}` : "Choose a date and time"}</dd></div></div>
+        <div className="flex gap-3"><CalendarDays className="mt-0.5 size-4 shrink-0 text-brand-ink" /><div><dt className="text-xs text-muted-foreground">{tripLabel(draft.tripType)}</dt><dd>{tripWhen(draft) ?? "Choose a date and time"}</dd></div></div>
         <div className="flex gap-3"><Users className="mt-0.5 size-4 shrink-0 text-brand-ink" /><div><dt className="text-xs text-muted-foreground">Group</dt><dd>{draft.passengers} {draft.passengers === 1 ? "passenger" : "passengers"} · {draft.bags ?? 0} {draft.bags === 1 ? "bag" : "bags"}</dd></div></div>
       </dl>
       {route && <div className="border-t pt-3 text-sm text-muted-foreground">{route.distanceKm} km · about {route.durationMinutes} min{round ? " each way" : ""}{route.via?.length ? ` · via ${route.via.length} ${route.via.length === 1 ? "stop" : "stops"}` : ""}</div>}

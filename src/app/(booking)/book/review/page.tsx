@@ -6,6 +6,7 @@ import { BookingSkeleton } from "@/components/booking/booking-skeleton";
 import { BookingStepper } from "@/components/booking/booking-stepper";
 import { BookingSummary } from "@/components/booking/booking-summary";
 import { ConfirmBookingForm } from "@/components/booking/confirm-booking-form";
+import { TripStrip } from "@/components/booking/trip-strip";
 import { buttonVariants } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/server";
 import { requireRole } from "@/lib/auth/session";
@@ -32,19 +33,20 @@ async function ReviewPageContent({ searchParams }: Pick<PageProps<"/book/review"
   }
 
   return (
-    <div className="mx-auto max-w-site space-y-8 px-4 py-10">
+    <div className="mx-auto max-w-site space-y-6 px-4 py-6 md:space-y-8 md:py-10">
       <BookingStepper current={3} />
-      <h1 className="text-3xl font-semibold tracking-tight">Review and confirm</h1>
+      <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Review and confirm</h1>
+      {/* Phones: the trip comes first and the confirm button is pinned to the bottom of the screen. */}
+      <TripStrip draft={draft} editHref={`/book?${query}`} vehicleHref={`/book/vehicles?${query}`} />
       <div className="grid gap-6 md:grid-cols-[1.2fr_1fr]">
-        {quote ? (
-          <ConfirmBookingForm quoteToken={quote.quoteToken} />
-        ) : (
-          <div className="space-y-4 rounded-2xl border bg-card p-6">
+        {!quote && (
+          <div className="space-y-4 rounded-2xl border bg-card p-6 md:order-2">
             <p role="alert" className="text-sm">{problem}</p>
             <Link href={`/book/vehicles?${query}`} className={buttonVariants({ variant: "outline" })}>Choose another vehicle</Link>
           </div>
         )}
         <BookingSummary draft={draft} route={route} fare={quote ? { label: quote.categoryName, cents: quote.fareCents } : undefined} />
+        {quote && <ConfirmBookingForm quoteToken={quote.quoteToken} fareLabel={`${quote.categoryName}${draft.tripType === "round-trip" ? " · round trip" : ""}`} fareCents={quote.fareCents} />}
       </div>
     </div>
   );
