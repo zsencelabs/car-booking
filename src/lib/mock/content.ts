@@ -1,11 +1,10 @@
 import { CalendarCheck, CarFront, MapPin, ShieldCheck, Star, Wallet } from "lucide-react";
 
 export const HOW_IT_WORKS = [
-  { icon: MapPin, title: "Tell us where", text: "Choose your pickup airport, then where you're headed, the date and the time." },
-  { icon: CarFront, title: "Pick your ride", text: "Compare vehicle categories and see upfront estimates." },
-  { icon: CalendarCheck, title: "Get confirmed", text: "A verified driver and vehicle are assigned to your booking." },
-  { icon: Wallet, title: "Pay after the ride", text: "Your card is only charged once the trip is completed." },
-  { icon: Star, title: "Rate & tip", text: "Rate the driver and vehicle separately and add an optional tip." },
+  { icon: MapPin, title: "Tell us where", text: "Choose your pickup airport, where you're headed, the date and the time." },
+  { icon: CarFront, title: "Pick your ride", text: "Compare vehicle classes with upfront prices." },
+  { icon: CalendarCheck, title: "Get confirmed", text: "A verified driver accepts. You see their name, car and plate." },
+  { icon: Wallet, title: "Pay after the ride", text: "Nothing is charged through the site. Your receipt is on the ride page." },
 ] as const;
 
 export const SAFETY_FEATURES = [

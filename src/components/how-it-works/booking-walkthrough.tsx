@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
-import { BadgeCheck, CalendarDays, Car, CarFront, Check, Clock, Loader2, Lock, Search, Star } from "lucide-react";
+import { AnimatePresence, motion, useInView, useReducedMotion, type PanInfo } from "motion/react";
+import { BadgeCheck, CalendarDays, Car, CarFront, Check, Clock, Loader2, Lock, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HOW_IT_WORKS } from "@/lib/mock/content";
 import { EASE, Reveal } from "@/components/landing/reveal";
 
-const DURATIONS = [4200, 3800, 3800, 4000, 4000];
+const DURATIONS = [4200, 3800, 4000, 4200];
 
 /** Runs `fn` after `ms` unless instant; resets when the screen remounts. */
 function useAfter(ms: number, instant: boolean) {
@@ -46,12 +46,20 @@ export function BookingWalkthrough() {
     return () => clearTimeout(t);
   }, [step, inView, reduce]);
 
+  const count = HOW_IT_WORKS.length;
+  const go = (n: number) => setStep((n + count) % count);
+  // Phones: swipe the demo left or right to move between steps.
+  const onSwipe = (_: unknown, info: PanInfo) => {
+    if (Math.abs(info.offset.x) < 50 || Math.abs(info.offset.x) < Math.abs(info.offset.y)) return;
+    go(step + (info.offset.x < 0 ? 1 : -1));
+  };
+
   return (
     <Reveal>
       <div ref={ref}>
-        <div className="grid gap-6 lg:grid-cols-[340px_1fr] lg:gap-10">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
           {/* ── step rail ── */}
-          <div className="py-2 lg:self-center lg:py-8">
+          <div className="lg:self-center lg:py-8">
             <div className="flex items-center justify-between">
               <span className="eyebrow flex items-center gap-2 text-muted-foreground">
                 <span className="relative flex size-2">
@@ -60,10 +68,30 @@ export function BookingWalkthrough() {
                 </span>
                 Booking a ride
               </span>
-              <span className="font-mono text-[11px] text-muted-foreground">0{step + 1} / 0{HOW_IT_WORKS.length}</span>
+              <span className="font-mono text-[11px] text-muted-foreground">0{step + 1} / 0{count}</span>
             </div>
 
-            <div className="mt-4 h-8 overflow-hidden" role="status" aria-live="polite">
+            {/* Phones: a story-style bar per step, right above the demo it drives. */}
+            <div className="mt-4 flex gap-1.5 lg:hidden" role="group" aria-label="Booking steps">
+              {HOW_IT_WORKS.map((s, i) => (
+                <button key={s.title} type="button" onClick={() => go(i)} aria-label={`Step ${i + 1}: ${s.title}`} aria-current={i === step ? "step" : undefined} className="flex h-6 flex-1 items-center">
+                  <span className="relative block h-1 w-full overflow-hidden rounded-full bg-border">
+                    {i < step && <span className="absolute inset-0 bg-primary" />}
+                    {i === step && (
+                      <motion.span
+                        key={`${step}-${inView}`}
+                        className="absolute inset-y-0 left-0 bg-primary"
+                        initial={{ width: reduce ? "100%" : "0%" }}
+                        animate={{ width: reduce || inView ? "100%" : "0%" }}
+                        transition={{ duration: reduce ? 0 : DURATIONS[i] / 1000, ease: "linear" }}
+                      />
+                    )}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-3 min-h-[4.5rem] lg:mt-4 lg:h-8 lg:min-h-0 lg:overflow-hidden" role="status" aria-live="polite">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.p
                   key={step}
@@ -71,14 +99,15 @@ export function BookingWalkthrough() {
                   animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                   exit={{ opacity: 0, y: -12, filter: "blur(4px)" }}
                   transition={{ duration: 0.3 }}
-                  className="truncate text-xl font-semibold tracking-tight"
+                  className="lg:truncate"
                 >
-                  {HOW_IT_WORKS[step].title}
+                  <span className="block text-xl font-semibold tracking-tight">{HOW_IT_WORKS[step].title}</span>
+                  <span className="mt-1 block text-sm text-muted-foreground lg:hidden">{HOW_IT_WORKS[step].text}</span>
                 </motion.p>
               </AnimatePresence>
             </div>
 
-            <ol className="mt-7">
+            <ol className="mt-7 hidden lg:block">
               {HOW_IT_WORKS.map((s, i) => {
                 const done = i < step;
                 const active = i === step;
@@ -129,13 +158,13 @@ export function BookingWalkthrough() {
           </div>
 
           {/* ── browser window ── */}
-          <div className="relative isolate grid place-items-center py-8 md:px-6 md:py-12">
-            <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(circle,color-mix(in_oklch,var(--foreground)_10%,transparent)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_70%)]" />
+          <div className="relative isolate grid place-items-center md:px-6 md:py-12 lg:py-8">
+            <div aria-hidden className="absolute inset-0 -z-10 hidden bg-[radial-gradient(circle,color-mix(in_oklch,var(--foreground)_10%,transparent)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_70%)] md:block" />
             <div aria-hidden className="absolute left-1/2 top-1/2 -z-10 h-[70%] w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--primary)_16%,transparent),transparent)] blur-2xl" />
-            <div className="@container relative w-full max-w-[760px] overflow-hidden rounded-2xl border bg-background shadow-[0_30px_80px_-20px_rgba(0,0,0,0.18)]">
+            <div className="@container relative w-full max-w-[760px] overflow-hidden rounded-2xl border bg-background shadow-[0_20px_50px_-24px_rgba(0,0,0,0.25)] md:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.18)]">
               {/* chrome */}
-              <div className="flex items-center gap-3 border-b bg-muted/50 px-4 py-2.5">
-                <div className="flex gap-1.5">
+              <div className="flex items-center gap-3 border-b bg-muted/50 px-3 py-2 @md:px-4 @md:py-2.5">
+                <div className="hidden gap-1.5 @md:flex">
                   <span className="size-2.5 rounded-full bg-foreground/15" />
                   <span className="size-2.5 rounded-full bg-foreground/15" />
                   <span className="size-2.5 rounded-full bg-foreground/15" />
@@ -153,10 +182,10 @@ export function BookingWalkthrough() {
                     </motion.span>
                   </AnimatePresence>
                 </div>
-                <span className="w-[42px]" />
+                <span className="hidden w-[42px] @md:block" />
               </div>
               {/* site nav */}
-              <div className="flex items-center gap-6 border-b px-5 py-3">
+              <div className="hidden items-center gap-6 border-b px-5 py-3 @md:flex">
                 <span className="text-xs font-semibold uppercase tracking-[0.18em]">Rezerve</span>
                 <div className="hidden gap-4 text-[11px] text-muted-foreground @md:flex">
                   <span>Rides</span><span>Safety</span><span>Help</span>
@@ -164,7 +193,10 @@ export function BookingWalkthrough() {
                 <span className="ml-auto grid size-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AM</span>
               </div>
               {/* page */}
-              <div className="h-[470px] overflow-hidden p-5 @lg:h-[330px] @lg:p-7">
+              <motion.div
+                className="h-[372px] touch-pan-y overflow-hidden p-4 @md:h-[400px] @md:p-5 @lg:h-[330px] @lg:p-7"
+                onPanEnd={onSwipe}
+              >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={step}
@@ -178,10 +210,9 @@ export function BookingWalkthrough() {
                     {step === 1 && <PickScreen instant={reduce} />}
                     {step === 2 && <ConfirmScreen instant={reduce} />}
                     {step === 3 && <PayScreen instant={reduce} />}
-                    {step === 4 && <RateScreen instant={reduce} />}
                   </motion.div>
                 </AnimatePresence>
-              </div>
+              </motion.div>
             </div>
           </div>
         </div>
@@ -192,11 +223,11 @@ export function BookingWalkthrough() {
 
 /* ───────────── screens (web layouts) ───────────── */
 
-const URLS = ["/book", "/book/vehicles", "/book/confirmation", "/trips/DO-20481", "/trips/DO-20481/rate"];
+const URLS = ["/book", "/book/vehicles", "/rides/DO-20481", "/rides/DO-20481"];
 
 function PageTitle({ children, sub }: { children: React.ReactNode; sub?: string }) {
   return (
-    <div className="mb-5">
+    <div className="mb-3 @md:mb-5">
       <p className="text-lg font-semibold tracking-tight @lg:text-xl">{children}</p>
       {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
     </div>
@@ -305,7 +336,7 @@ function PickScreen({ instant }: { instant: boolean }) {
       </div>
       <div className="mt-auto flex items-center justify-between gap-3 border-t pt-4">
         <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{picked ? "SUV" : "Economy"}</span> · upfront estimate, charged after the trip
+          <span className="font-medium text-foreground">{picked ? "SUV" : "Economy"}</span> · upfront price, pay after the ride
         </p>
         <motion.span animate={{ opacity: picked ? 1 : 0.45 }} className="inline-flex h-9 shrink-0 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">
           Continue
@@ -342,7 +373,7 @@ function ConfirmScreen({ instant }: { instant: boolean }) {
                 <span className="grid size-11 shrink-0 place-items-center rounded-full bg-muted font-semibold">JR</span>
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 font-medium">Jordan R. <BadgeCheck className="size-4 text-brand-ink" aria-label="Verified" /></p>
-                  <p className="flex items-center gap-1 text-xs text-muted-foreground"><Star className="size-3 fill-primary text-primary" /> 4.97 · Black Chevrolet Tahoe</p>
+                  <p className="text-xs text-muted-foreground">Black Chevrolet Tahoe</p>
                 </div>
               </motion.div>
             )}
@@ -361,7 +392,7 @@ function ConfirmScreen({ instant }: { instant: boolean }) {
         transition={{ duration: 0.35, delay: instant ? 0 : 0.3, ease: EASE }}
         className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary/15 py-3 text-sm font-medium text-brand-ink"
       >
-        <Check className="size-4" strokeWidth={3} /> Confirmed · details sent to your email
+        <Check className="size-4" strokeWidth={3} /> Confirmed · updates on your ride page
       </motion.span>
     </div>
   );
@@ -400,7 +431,7 @@ function PayScreen({ instant }: { instant: boolean }) {
               <CarFront className="size-3" />
             </motion.span>
           </div>
-          <p className="mt-5 text-xs text-muted-foreground">{arrived ? "Dropped off at 6:52 PM" : "Arriving around 6:52 PM · no charge yet"}</p>
+          <p className="mt-5 text-xs text-muted-foreground">{arrived ? "Dropped off at 6:52 PM" : "Arriving around 6:52 PM"}</p>
         </div>
         <motion.div
           initial={false}
@@ -409,61 +440,12 @@ function PayScreen({ instant }: { instant: boolean }) {
           className="space-y-2 rounded-2xl border p-4 text-sm"
         >
           <p className="eyebrow mb-1 text-muted-foreground">Receipt</p>
-          <div className="flex justify-between"><span className="text-muted-foreground">Fare</span><span className="font-mono">{arrived ? "$40.00" : "—"}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">Card</span><span className="font-mono">•••• 4242</span></div>
-          <div className="flex justify-between border-t pt-2 font-medium"><span>Charged</span><span className="font-mono">{arrived ? "$40.00" : "$0.00"}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Upfront price</span><span className="font-mono">$40.00</span></div>
+          <div className="flex justify-between border-t pt-2 font-medium"><span>Total fare</span><span className="font-mono">{arrived ? "$40.00" : "—"}</span></div>
+          <p className="text-xs text-muted-foreground">{arrived ? "Paid to your driver, after the ride" : "Nothing to pay yet"}</p>
         </motion.div>
       </div>
-      <p className="mt-auto text-center text-[11px] text-muted-foreground">Your card is only charged once the trip is completed.</p>
-    </div>
-  );
-}
-
-const TIPS = ["None", "10%", "15%", "20%"];
-
-function RateScreen({ instant }: { instant: boolean }) {
-  const tipped = useAfter(2000, instant);
-  return (
-    <div className="flex h-full flex-col">
-      <PageTitle sub="Rate the driver and vehicle separately.">How was your ride?</PageTitle>
-      <div className="grid gap-3 @lg:grid-cols-2">
-        <div className="rounded-2xl border p-4">
-          <p className="text-sm text-muted-foreground">Driver · Jordan R.</p>
-          <div className="mt-2 flex gap-1.5">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <motion.span
-                key={i}
-                initial={instant ? false : { scale: 0.6, opacity: 0.3 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 500, damping: 18, delay: instant ? 0 : 0.3 + i * 0.15 }}
-              >
-                <Star className="size-6 fill-primary text-primary" />
-              </motion.span>
-            ))}
-          </div>
-        </div>
-        <div className="rounded-2xl border p-4">
-          <p className="mb-2 text-sm text-muted-foreground">Add a tip</p>
-          <div className="grid grid-cols-4 gap-1 rounded-full bg-muted p-1">
-            {TIPS.map((t, i) => (
-              <span key={t} className={cn("relative rounded-full py-1.5 text-center font-mono text-xs", tipped && i === 2 ? "text-foreground" : "text-muted-foreground")}>
-                {tipped && i === 2 && (
-                  <motion.span layoutId="tip-pick-web" className="absolute inset-0 rounded-full bg-background shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 38 }} />
-                )}
-                <span className="relative">{t}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-      <motion.p
-        initial={false}
-        animate={tipped ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
-        transition={{ duration: 0.35, delay: instant ? 0 : 0.2, ease: EASE }}
-        className="mt-auto rounded-xl bg-primary/15 py-3 text-center text-sm font-medium text-brand-ink"
-      >
-        Thanks! Your $8.00 tip goes 100% to Jordan.
-      </motion.p>
+      <p className="mt-auto pt-3 text-center text-[11px] text-muted-foreground">Nothing is charged through the site.</p>
     </div>
   );
 }
