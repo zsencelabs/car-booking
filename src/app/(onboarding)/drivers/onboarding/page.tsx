@@ -4,7 +4,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { DriverWizard } from "@/components/onboarding/driver-wizard";
 import { SignedInAs } from "@/components/onboarding/signed-in-as";
 import { api } from "@/lib/api/server";
-import type { DriverDocument, DriverProfile, Me } from "@/lib/api/types";
+import type { DriverProfile, Me, OnboardingDocument } from "@/lib/api/types";
 import { requireOnboarding } from "@/lib/auth/session";
 import { BRAND } from "@/lib/config";
 
@@ -32,7 +32,7 @@ async function Onboarding() {
   const [me, profile, documents] = await Promise.all([
     api<Me>("/me"),
     api<DriverProfile>("/drivers/me"),
-    api<DriverDocument[]>("/drivers/me/documents"),
+    api<OnboardingDocument[]>("/drivers/me/documents"),
   ]);
   return (
     <>

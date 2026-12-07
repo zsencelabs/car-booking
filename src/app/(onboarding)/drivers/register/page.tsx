@@ -17,7 +17,7 @@ export default function Page() {
       accent="Apply in minutes."
       text="Drivers need an approved vehicle assignment from a company, an individual provider or our own fleet before performing rides."
       title="Create your driver account"
-      subtitle="Next, you'll add your license and insurance and take a selfie. You can't take jobs until that's done and approved."
+      subtitle="Next, you'll add your license (photos of both sides), your insurance and a selfie. You can't take jobs until that's done and approved."
     >
       <Suspense fallback={<div aria-hidden className="h-96" />}>
         <SignedInRedirect />

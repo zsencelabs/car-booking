@@ -14,8 +14,8 @@ const ROLES = [
 
 /** What happens after the account is created, for drivers and fleets. */
 const NEXT_STEP: Partial<Record<AccountRole, string>> = {
-  DRIVER: "Next, you'll add your license and insurance and take a selfie. You can't take jobs until that's done and approved.",
-  PROVIDER: "Next, you'll add your company's legal name, EIN and address. Your fleet is reviewed before it can take bookings.",
+  DRIVER: "Next, you'll add your license (with photos of both sides), your insurance and a selfie. You can't take jobs until that's done and approved.",
+  PROVIDER: "Next, you'll add your company's details, business registration, EIN letter, commercial insurance, and your ID and a selfie. Your fleet is reviewed before it can take bookings.",
 };
 
 export function RegisterForm({ initialRole = "CUSTOMER" }: { initialRole?: AccountRole }) {

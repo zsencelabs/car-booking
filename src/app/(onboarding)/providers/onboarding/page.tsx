@@ -4,7 +4,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { ProviderWizard } from "@/components/onboarding/provider-wizard";
 import { SignedInAs } from "@/components/onboarding/signed-in-as";
 import { api } from "@/lib/api/server";
-import type { Provider } from "@/lib/api/types";
+import type { OnboardingDocument, Provider } from "@/lib/api/types";
 import { requireOnboarding } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Finish your fleet application" };
@@ -28,10 +28,13 @@ export default function Page() {
 
 async function Onboarding() {
   const user = await requireOnboarding("provider");
-  const provider = await api<Provider>("/providers/me");
+  const [provider, documents] = await Promise.all([
+    api<Provider>("/providers/me"),
+    api<OnboardingDocument[]>("/providers/me/documents"),
+  ]);
   return (
     <>
-      <ProviderWizard provider={provider} />
+      <ProviderWizard provider={provider} documents={documents} />
       <SignedInAs email={user.email} />
     </>
   );

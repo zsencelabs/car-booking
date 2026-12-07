@@ -6,7 +6,7 @@ import { Camera, FileText, ImageUp, Loader2, RefreshCw, UploadCloud } from "luci
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
-  DOCUMENT_CONTENT_TYPES, documentPathname, MAX_UPLOAD_BYTES, SELFIE_CONTENT_TYPES, type DriverDocumentType,
+  contentTypesFor, DOCUMENTS, documentPathname, MAX_UPLOAD_BYTES, type DocumentFolder, type DocumentType,
 } from "@/lib/onboarding/files";
 import { cn } from "@/lib/utils";
 
@@ -14,20 +14,25 @@ import { cn } from "@/lib/utils";
 export type UploadedFile = { storageKey: string; fileName: string; isImage: boolean; previewUrl: string };
 
 /**
- * Uploads a selfie or insurance document straight to the private Blob store
- * and reports its storage key. The selfie can be taken with the camera or
- * picked from the device; documents can be an image or a PDF.
+ * Uploads a registration document straight to the private Blob store and
+ * reports its storage key. The selfie can be taken with the camera or picked
+ * from the device; other documents can be an image or a PDF.
  */
-export function DocumentUpload({ id, driverId, type, value, onChange, invalid }: {
+export function DocumentUpload({ id, folder, type, value, onChange, invalid, selfieHint }: {
   id: string;
-  driverId: string;
-  type: DriverDocumentType;
+  /** The driver's or company's own folder, e.g. `drivers/{driverId}`. */
+  folder: DocumentFolder;
+  type: DocumentType;
+  /** Selfie only: what it's compared with. */
+  selfieHint?: string;
   value?: UploadedFile;
   onChange: (file: UploadedFile) => void;
   invalid?: boolean;
 }) {
-  const selfie = type === "SELFIE";
-  const accept = (selfie ? SELFIE_CONTENT_TYPES : DOCUMENT_CONTENT_TYPES).join(",");
+  const info = DOCUMENTS[type];
+  const selfie = !!info.camera;
+  const allowed = contentTypesFor(type);
+  const accept = allowed.join(",");
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string>();
@@ -36,12 +41,11 @@ export function DocumentUpload({ id, driverId, type, value, onChange, invalid }:
 
   async function send(file: File) {
     setError(undefined);
-    const allowed = selfie ? SELFIE_CONTENT_TYPES : DOCUMENT_CONTENT_TYPES;
-    if (!allowed.includes(file.type)) return setError(selfie ? "Use a JPG, PNG, WebP or HEIC photo." : "Use a PDF, or a JPG, PNG, WebP or HEIC photo.");
+    if (!allowed.includes(file.type)) return setError(info.imageOnly ? "Use a JPG, PNG, WebP or HEIC photo." : "Use a PDF, or a JPG, PNG, WebP or HEIC photo.");
     if (file.size > MAX_UPLOAD_BYTES) return setError("That file is over 10 MB. Try a smaller one.");
     setProgress(0);
     try {
-      const blob = await upload(documentPathname(driverId, type, file.name), file, {
+      const blob = await upload(documentPathname(folder, type, file.name), file, {
         access: "private",
         handleUploadUrl: "/api/uploads",
         contentType: file.type,
@@ -85,7 +89,7 @@ export function DocumentUpload({ id, driverId, type, value, onChange, invalid }:
           <div className="flex items-center gap-4">
             {value.isImage
               // eslint-disable-next-line @next/next/no-img-element -- a local or private preview, not an optimisable image
-              ? <img src={value.previewUrl} alt={selfie ? "Your selfie" : "Your insurance document"} className={cn("size-20 shrink-0 border object-cover", selfie ? "rounded-full" : "rounded-lg")} />
+              ? <img src={value.previewUrl} alt={`Your ${info.label}`} className={cn("size-20 shrink-0 border object-cover", selfie ? "rounded-full" : "rounded-lg")} />
               : <span className="grid size-20 shrink-0 place-items-center rounded-lg border bg-muted"><FileText aria-hidden className="size-8 text-muted-foreground" /></span>}
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{value.fileName}</p>
@@ -100,7 +104,7 @@ export function DocumentUpload({ id, driverId, type, value, onChange, invalid }:
         ) : selfie ? (
           <div className="flex flex-col items-center gap-4 py-4 text-center">
             <span className="grid size-16 place-items-center rounded-full bg-muted"><Camera aria-hidden className="size-7 text-muted-foreground" /></span>
-            <p className="max-w-xs text-sm text-muted-foreground">A clear photo of your face, looking at the camera, with no hat or sunglasses. We compare it with your license.</p>
+            <p className="max-w-xs text-sm text-muted-foreground">A clear photo of your face, looking at the camera, with no hat or sunglasses. {selfieHint ?? "We compare it with your ID."}</p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button type="button" className="rounded-full" onClick={() => setCameraOpen(true)}><Camera className="size-4" />Take a photo</Button>
               <Button type="button" variant="outline" className="rounded-full" onClick={() => input.current?.click()}><ImageUp className="size-4" />Upload a photo</Button>
@@ -109,8 +113,8 @@ export function DocumentUpload({ id, driverId, type, value, onChange, invalid }:
         ) : (
           <button type="button" onClick={() => input.current?.click()} className="flex w-full flex-col items-center gap-3 rounded-xl py-6 text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <span className="grid size-14 place-items-center rounded-full bg-muted"><UploadCloud aria-hidden className="size-6 text-muted-foreground" /></span>
-            <span className="text-sm font-medium">Drop your insurance card or policy here, or <span className="text-brand-ink underline underline-offset-4">choose a file</span></span>
-            <span className="text-xs text-muted-foreground">PDF, JPG, PNG or HEIC, up to 10 MB</span>
+            <span className="text-sm font-medium">{info.prompt} <span className="text-brand-ink underline underline-offset-4">choose a file</span></span>
+            <span className="text-xs text-muted-foreground">{info.imageOnly ? "JPG, PNG or HEIC" : "PDF, JPG, PNG or HEIC"}, up to 10 MB</span>
           </button>
         )}
       </div>

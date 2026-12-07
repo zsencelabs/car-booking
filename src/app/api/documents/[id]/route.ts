@@ -1,12 +1,12 @@
 import { get } from "@vercel/blob";
 import { api, ApiError } from "@/lib/api/server";
-import type { DriverDocument } from "@/lib/api/types";
+import type { OnboardingDocument } from "@/lib/api/types";
 import { getSessionUser } from "@/lib/auth/session";
 
 /**
- * Shows a driver's uploaded selfie or insurance document. The files sit in a
- * private Blob store, so this is the only way to see them: admins can see any,
- * a driver only their own.
+ * Shows an uploaded registration document. The files sit in a private Blob
+ * store, so this is the only way to see them: admins can see any, a driver or
+ * company only their own.
  */
 export async function GET(_request: Request, ctx: RouteContext<"/api/documents/[id]">): Promise<Response> {
   const { id } = await ctx.params;
@@ -16,9 +16,10 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/documents/[
   let storageKey: string | undefined;
   try {
     if (user.role === "admin") {
-      storageKey = (await api<DriverDocument>(`/admin/documents/${encodeURIComponent(id)}`)).storageKey;
-    } else if (user.role === "driver") {
-      storageKey = (await api<DriverDocument[]>("/drivers/me/documents")).find((d) => d.id === id)?.storageKey;
+      storageKey = (await api<OnboardingDocument>(`/admin/documents/${encodeURIComponent(id)}`)).storageKey;
+    } else if (user.role === "driver" || user.role === "provider") {
+      const own = await api<OnboardingDocument[]>(user.role === "driver" ? "/drivers/me/documents" : "/providers/me/documents");
+      storageKey = own.find((d) => d.id === id)?.storageKey;
     }
   } catch (error) {
     if (!(error instanceof ApiError) || error.status >= 500) throw error;

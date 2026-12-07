@@ -3,7 +3,7 @@
 import { api, ApiError, errorMessage } from "@/lib/api/server";
 import type { Me } from "@/lib/api/types";
 import { homePath, roleFromApi } from "@/lib/auth/roles";
-import type { DriverDocumentType } from "./files";
+import type { DocumentType } from "./files";
 
 export type StepResult = { ok: true } | { ok: false; error: string; fields?: Record<string, string> };
 
@@ -30,9 +30,12 @@ export async function saveOnboardingStep(input: {
   });
 }
 
-/** Records a selfie or insurance file the browser has uploaded to the private Blob store. */
-export async function recordDriverDocument(input: { type: DriverDocumentType; storageKey: string; expiresAt?: string }): Promise<StepResult> {
-  return attempt(() => api("/drivers/me/documents", { method: "POST", body: input }));
+/** Records a registration document the browser has uploaded to the private Blob store. */
+export async function recordDocument(
+  role: "driver" | "provider",
+  input: { type: DocumentType; storageKey: string; expiresAt?: string },
+): Promise<StepResult> {
+  return attempt(() => api(role === "driver" ? "/drivers/me/documents" : "/providers/me/documents", { method: "POST", body: input }));
 }
 
 /** After the last step: confirms with the API that nothing is missing, and where to go next. */

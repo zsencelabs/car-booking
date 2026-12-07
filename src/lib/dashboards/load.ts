@@ -2,9 +2,10 @@ import "server-only";
 import { api } from "@/lib/api/server";
 import type {
   AdminDriver, AdminProvider, Assignment, AuditEntry, Booking, BookingStatus, Category, Compensation, DriverInvitation, DriverProfile,
-  Invitation, Job, Page, Provider, ProviderDriver, Vehicle,
+  Invitation, Job, OnboardingDocument, Page, Provider, ProviderDriver, Vehicle,
 } from "@/lib/api/types";
 import type { Role, SessionUser } from "@/lib/auth/roles";
+import { DOCUMENTS, type DocumentType } from "@/lib/onboarding/files";
 import { BOOKING_STATUS, day, money, shortPlace, VEHICLE_STATUS, VERIFICATION, when } from "@/lib/format";
 import { viewerTimeZone } from "@/lib/time-zone";
 import type { VehicleCategoryId } from "@/types";
@@ -518,8 +519,8 @@ async function admin(tz: string): Promise<DashboardConfig> {
         title: "Verification", text: "Applications waiting for a decision. Approving checks the required details and expiry dates; every decision is audited.",
         stats: [{ k: String(pendingDrivers.items.length), v: "drivers" }, { k: String(pendingProviders.items.length), v: "fleets" }, { k: String(pendingVehicles.items.length), v: "vehicles" }],
         sections: [
-          { title: "Drivers", rows: pendingDrivers.items.map((d) => ({ id: d.id, title: d.user.name, meta: `${d.user.email} · ${d.licenseNumber ? `license ${d.licenseNumber} (${d.licenseState}) expires ${d.licenseExpiresAt ? day(d.licenseExpiresAt) : "—"}` : "no license details yet"}${driverDocsNote(d)}`, links: driverDocLinks(d), status: "Review", actions: decide("drivers", d.id) })), empty: "No drivers waiting." },
-          { title: "Fleets", rows: pendingProviders.items.map((p) => ({ id: p.id, title: p.displayName, meta: `${p.legalName ?? "No legal name"} · EIN ${p.ein ?? "missing"} · ${p.city ?? "no address"}`, status: "Review", actions: decide("providers", p.id) })), empty: "No fleets waiting." },
+          { title: "Drivers", rows: pendingDrivers.items.map((d) => ({ id: d.id, title: d.user.name, meta: `${d.user.email} · ${d.licenseNumber ? `license ${d.licenseNumber} (${d.licenseState}) expires ${d.licenseExpiresAt ? day(d.licenseExpiresAt) : "—"}` : "no license details yet"}${missingDocsNote(d.documents, ROLE_DOCS.driver)}`, links: docLinks(d.documents), status: "Review", actions: decide("drivers", d.id) })), empty: "No drivers waiting." },
+          { title: "Fleets", rows: pendingProviders.items.map((p) => ({ id: p.id, title: p.displayName, meta: `${p.legalName ?? "No legal name"} · EIN ${p.ein ?? "missing"} · ${p.city ?? "no address"}${missingDocsNote(p.documents, ROLE_DOCS.provider)}`, links: docLinks(p.documents), status: "Review", actions: decide("providers", p.id) })), empty: "No fleets waiting." },
           { title: "Vehicles", rows: pendingVehicles.items.map((v) => ({ id: v.id, title: `${v.year} ${v.make} ${v.model}`, meta: `${v.provider?.displayName ?? ""} · ${v.licensePlate} · VIN ${v.vin} · insurance to ${day(v.insuranceExpiresAt)} · registration to ${day(v.registrationExpiresAt)}`, status: "Review", actions: decide("vehicles", v.id) })), empty: "No vehicles waiting." },
         ],
       },
@@ -590,17 +591,23 @@ export async function loadDashboard(user: SessionUser): Promise<DashboardConfig>
 }
 
 
-/** Links to a driver's selfie and insurance, for the admin reviewing them (served by /api/documents). */
-function driverDocLinks(d: AdminDriver) {
-  return (d.documents ?? []).map((doc) => ({
-    label: doc.type === "SELFIE" ? "View selfie" : `View insurance${doc.expiresAt ? ` (expires ${day(doc.expiresAt)})` : ""}`,
+/** Documents each role must upload, for the "not uploaded yet" note in admin review. */
+const ROLE_DOCS: Record<"driver" | "provider", DocumentType[]> = {
+  driver: ["LICENSE_FRONT", "LICENSE_BACK", "INSURANCE", "SELFIE"],
+  provider: ["BUSINESS_REGISTRATION", "EIN_LETTER", "INSURANCE", "OWNER_ID", "SELFIE"],
+};
+
+/** Links to someone's registration documents, for the admin reviewing them (served by /api/documents). */
+function docLinks(docs: OnboardingDocument[] = []) {
+  return docs.map((doc) => ({
+    label: `View ${DOCUMENTS[doc.type].label}${doc.expiresAt ? ` (expires ${day(doc.expiresAt)})` : ""}`,
     href: `/api/documents/${doc.id}`,
   }));
 }
 
-/** Says which onboarding documents a driver hasn't uploaded yet. */
-function driverDocsNote(d: AdminDriver) {
-  const has = new Set((d.documents ?? []).map((doc) => doc.type));
-  const missing = [!has.has("SELFIE") && "selfie", !has.has("INSURANCE") && "insurance"].filter(Boolean);
-  return missing.length ? ` · no ${missing.join(" or ")} yet` : "";
+/** Says which required documents haven't been uploaded yet. */
+function missingDocsNote(docs: OnboardingDocument[] = [], required: DocumentType[]) {
+  const has = new Set(docs.map((doc) => doc.type));
+  const missing = required.filter((t) => !has.has(t)).map((t) => DOCUMENTS[t].label);
+  return missing.length ? ` · missing ${missing.join(", ")}` : "";
 }
