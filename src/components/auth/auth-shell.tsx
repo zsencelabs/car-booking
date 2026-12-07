@@ -63,8 +63,17 @@ export function AuthShell({ eyebrow, headline, accent, text, variant = "rider", 
   return (
     <MotionProvider>
       <div className="flex min-h-screen flex-1 flex-col lg:flex-row">
-        {/* brand panel */}
-        <div className="dark relative isolate shrink-0 overflow-hidden bg-background text-foreground lg:sticky lg:top-0 lg:h-screen lg:w-[45%]">
+        {/* Phones: a slim branded bar instead of the brand panel, so the form is on the first screen. */}
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b bg-background/85 px-5 backdrop-blur-md lg:hidden">
+          <Logo />
+          <Link href="/" className="inline-flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+            <ArrowLeft aria-hidden className="size-4" />
+            Back<span className="hidden min-[400px]:inline">&nbsp;to site</span>
+          </Link>
+        </header>
+
+        {/* brand panel (desktop) */}
+        <div className="dark relative isolate hidden shrink-0 overflow-hidden bg-background text-foreground lg:sticky lg:top-0 lg:block lg:h-screen lg:w-[45%]">
           <div aria-hidden className="absolute inset-0 -z-10">
             <div className="absolute inset-0 bg-[radial-gradient(70%_50%_at_30%_0%,color-mix(in_oklch,var(--foreground)_10%,transparent),transparent_70%)]" />
             <div className="grain absolute inset-0 opacity-[0.06]" />
@@ -109,7 +118,7 @@ export function AuthShell({ eyebrow, headline, accent, text, variant = "rider", 
 
         {/* form panel */}
         <main className="flex min-w-0 flex-1 flex-col bg-background">
-          <div className="px-6 py-4 lg:px-10 lg:py-6">
+          <div className="hidden px-10 py-6 lg:block">
             <Link href="/" className="group inline-flex h-10 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
               Back to site
@@ -117,13 +126,18 @@ export function AuthShell({ eyebrow, headline, accent, text, variant = "rider", 
           </div>
 
           <motion.div
-            className={cn("mx-auto my-auto w-full px-6 pb-14 pt-4 lg:pb-16", wide ? "max-w-2xl" : "max-w-120")}
+            className={cn("mx-auto w-full px-5 pb-14 pt-8 sm:px-6 lg:my-auto lg:pb-16 lg:pt-4", wide ? "max-w-2xl" : "max-w-120")}
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.15, ease: EASE }}
           >
+            {/* The panel's eyebrow, on phones, so it's still clear where you are. */}
+            <p className="eyebrow mb-4 inline-flex items-center gap-3 lg:hidden">
+              <span className="h-px w-6 bg-primary" />
+              {eyebrow}
+            </p>
             {title && (
               <div className="mb-8">
-                <h2 className="display text-3xl md:text-4xl">{title}</h2>
+                <h2 className="display text-[2rem] leading-tight md:text-4xl">{title}</h2>
                 {subtitle && <p className="mt-3 text-muted-foreground">{subtitle}</p>}
               </div>
             )}
