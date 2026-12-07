@@ -19,7 +19,7 @@ export function TripNeeds({ passengers, bags }: { passengers: number; bags: numb
   };
 
   return (
-    <div className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2">
+    <div className="grid gap-3 rounded-2xl border bg-card p-3 sm:grid-cols-2 sm:p-4">
       <Counter
         id="passengers" label="Passengers" icon={<Users className="size-4" />}
         value={counts.passengers} min={1} max={MAX_PASSENGERS}
@@ -40,9 +40,9 @@ export function Counter({ id, label, icon, value, min, max, onChange }: {
 }) {
   const noun = label.toLowerCase().replace(/s$/, "");
   return (
-    <div className="flex h-12 items-center justify-between rounded-xl border border-input bg-background px-3 shadow-xs dark:bg-input/30">
-      <span id={`${id}-label`} className="flex items-center gap-2 text-sm text-muted-foreground">{icon} {label}</span>
-      <div className="flex items-center gap-1" role="group" aria-labelledby={`${id}-label`}>
+    <div className="flex h-12 min-w-0 items-center justify-between gap-2 rounded-xl border border-input bg-background px-3 shadow-xs dark:bg-input/30">
+      <span id={`${id}-label`} className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground"><span className="shrink-0">{icon}</span><span className="truncate">{label}</span></span>
+      <div className="flex shrink-0 items-center gap-1" role="group" aria-labelledby={`${id}-label`}>
         <StepButton label={`Remove ${noun}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))}>
           <Minus className="size-3.5" />
         </StepButton>

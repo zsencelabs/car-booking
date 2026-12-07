@@ -22,8 +22,8 @@ export function BookRideStep({ initial }: { initial: BookingDraft }) {
     setDraft((d) => ({ ...d, destination: p.address, destinationLat: p.lat, destinationLng: p.lng, via: undefined }));
 
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr_1.1fr]">
-      <div>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="min-w-0">
         <h1 className="mb-4 text-2xl font-semibold tracking-tight md:text-3xl">Where are you going?</h1>
         <QuickBookForm draft={draft} onDraftChange={setDraft} submitLabel="Continue" />
       </div>

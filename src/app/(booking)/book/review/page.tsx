@@ -38,7 +38,7 @@ async function ReviewPageContent({ searchParams }: Pick<PageProps<"/book/review"
       <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Review and confirm</h1>
       {/* Phones: the trip comes first and the confirm button is pinned to the bottom of the screen. */}
       <TripStrip draft={draft} editHref={`/book?${query}`} vehicleHref={`/book/vehicles?${query}`} />
-      <div className="grid gap-6 md:grid-cols-[1.2fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         {!quote && (
           <div className="space-y-4 rounded-2xl border bg-card p-6 md:order-2">
             <p role="alert" className="text-sm">{problem}</p>

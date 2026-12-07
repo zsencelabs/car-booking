@@ -127,7 +127,7 @@ export function Testimonials({ items }: { items: readonly Testimonial[] }) {
           </div>
 
           {/* cards: 1 on phones, 2 on tablets, 3 on desktop */}
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-3">
             <AnimatePresence mode="popLayout" initial={false} custom={direction}>
               {row.map((t, k) => (
                 <motion.figure

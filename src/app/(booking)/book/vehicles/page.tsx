@@ -43,8 +43,8 @@ async function VehiclesPageContent({ searchParams }: Pick<PageProps<"/book/vehic
     <div className="mx-auto max-w-site space-y-6 px-4 py-6 md:space-y-8 md:py-10">
       <BookingStepper current={2} />
       <RideUpdateProvider query={draftToParams(draft).toString()}>
-      <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Choose your vehicle</h1>
           <TripStrip draft={draft} editHref={edit} />
           <TripNeeds key={`${draft.passengers}-${draft.bags ?? 0}`} passengers={draft.passengers} bags={draft.bags ?? 0} />
@@ -56,7 +56,7 @@ async function VehiclesPageContent({ searchParams }: Pick<PageProps<"/book/vehic
             const picked = q.categoryId === draft.categoryId;
             const look = VEHICLE_CATEGORIES.find((c) => c.id === q.categoryId);
             return (
-              <div key={q.categoryId} className={cn("flex gap-4 rounded-2xl border bg-card p-4 sm:items-center sm:p-5", picked && "border-primary ring-2 ring-primary/30")}>
+              <div key={q.categoryId} className={cn("grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-2xl border bg-card p-4 sm:flex sm:items-center sm:p-5", picked && "border-primary ring-2 ring-primary/30")}>
                 {look ? (
                   <div className="relative aspect-[4/3] w-24 shrink-0 self-start overflow-hidden rounded-xl bg-muted sm:w-36 sm:self-center">
                     <Image src={look.image} alt={`${q.categoryName} class: ${look.imageAlt.toLowerCase()}`} fill sizes="(min-width: 640px) 144px, 96px" className="object-cover" />
@@ -64,19 +64,18 @@ async function VehiclesPageContent({ searchParams }: Pick<PageProps<"/book/vehic
                 ) : (
                   <div className="grid aspect-[4/3] w-24 shrink-0 place-items-center self-start rounded-xl bg-primary/10 text-brand-ink sm:w-36 sm:self-center"><CarFront className="size-7" /></div>
                 )}
-                <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-semibold">{q.categoryName}{picked && <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium">Your pick</span>}</h2>
+                  <h2 className="font-semibold">{q.categoryName}{picked && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium">Your pick</span>}</h2>
                   <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1"><Users className="size-3.5" />{q.passengers} seats</span>
                     <span className="flex items-center gap-1"><Briefcase className="size-3.5" />{q.luggage} bags</span>
                   </p>
                   {look && <p className="mt-1.5 line-clamp-1 text-xs text-muted-foreground sm:line-clamp-none">e.g. {look.examples}</p>}
                 </div>
-                <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
+                {/* Phones: price and Select get the card's full width, below the photo and details. */}
+                <div className="col-span-2 flex items-center justify-between gap-4 sm:flex-col sm:items-end">
                   <span className="text-xl font-semibold">{money(q.fareCents)}</span>
                   <Link href={href} aria-label={`Select ${q.categoryName}, ${money(q.fareCents)}`} className={buttonVariants()}>Select</Link>
-                </div>
                 </div>
               </div>
             );

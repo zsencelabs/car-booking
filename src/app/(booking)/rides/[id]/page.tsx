@@ -94,8 +94,8 @@ async function RideContent({ params }: Pick<PageProps<"/rides/[id]">, "params">)
       </div>
 
       {/* Phones: the trip and price come first. Desktop: they sit in the right-hand column. */}
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-[1.2fr_1fr] md:items-start">
-        <div className="contents md:flex md:flex-col md:gap-6 print:hidden">
+      <div className="flex flex-col gap-6 *:min-w-0 md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-start">
+        <div className="contents *:min-w-0 md:flex md:flex-col md:gap-6 print:hidden">
           {!cancelled && (
             <div className="rounded-2xl border bg-card p-5 md:p-6">
               <h2 className="mb-4 text-lg font-semibold">Ride status</h2>

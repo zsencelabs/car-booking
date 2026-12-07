@@ -103,13 +103,13 @@ export function DashboardFrame({ user, nav, view, onSelect, children }: {
               </div>
             </SheetContent>
           </Sheet>
-          <div className="lg:w-44"><Logo /></div>
+          <div className="min-w-0 lg:w-44"><Logo /></div>
           <div className="hidden items-center gap-5 text-[13px] text-muted-foreground md:flex">
             <LiveClock />
             <span className="inline-flex items-center gap-1.5"><MapPin aria-hidden className="size-3.5" />{BRAND.market}</span>
           </div>
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle className="size-10 rounded-full" />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <ThemeToggle className="hidden size-10 rounded-full min-[360px]:inline-flex" />
             <AccountMenu user={user} />
           </div>
         </motion.header>
