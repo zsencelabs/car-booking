@@ -38,10 +38,10 @@ export function Hero({ brand, driveAction }: { brand: string; driveAction?: Reac
         </h1>
 
         <motion.p
-          className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground"
+          className="mx-auto mt-5 max-w-3xl text-lg leading-relaxed text-muted-foreground md:whitespace-nowrap"
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.45, ease: EASE }}
         >
-          {brand} matches you with background-checked drivers in approved, insured vehicles — independent drivers, local fleets and our own cars.
+          {brand} matches you with background-checked drivers in approved, insured vehicles.
         </motion.p>
 
         <motion.div
