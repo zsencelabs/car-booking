@@ -82,7 +82,9 @@ export function QuickBookForm({
   const setDestination = (v: PlaceValue) => setDraft((d) => ({ ...d, destination: v.address, destinationLat: v.lat, destinationLng: v.lng }));
   const scheduled = draft.tripType !== "immediate";
   const locationError = errors.pickup ?? errors.destination;
-  const minDate = today ? parseISO(today) : new Date();
+  // `today` is only known after mount; reading the clock during prerender fails the build. The fixed
+  // placeholder is never seen: the picker can't open before mount, and it re-centres on its range when it does.
+  const minDate = parseISO(today ?? "1970-01-01");
   const maxDate = addDays(minDate, MAX_AHEAD_DAYS);
   const minTime = today && draft.date === today ? earliestSlotToday() : undefined;
   // Moving the date to today can leave the time in the past, so bump it to the first open slot.
