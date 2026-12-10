@@ -28,7 +28,7 @@ export function FinalCta() {
         <h2 className="display text-[clamp(3.5rem,12vw,9rem)]">
           <MaskLines lines={["Where to?"]} />
         </h2>
-        <p className="mx-auto mt-6 max-w-md text-muted-foreground">Get an upfront estimate in seconds. You won&apos;t be charged until the ride is done.</p>
+        <p className="mx-auto mt-6 max-w-md text-muted-foreground">Get an upfront price in seconds. Full refund if you cancel before a driver accepts.</p>
 
         <form
           onSubmit={(e) => {

@@ -11,22 +11,22 @@ import { ThemeToggle } from "./theme-toggle";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur print:hidden">
-      <div className="mx-auto flex h-16 max-w-site md:h-20 items-center justify-between gap-4 px-4 md:grid md:grid-cols-[1fr_auto_1fr]">
+      <div className="mx-auto flex h-16 max-w-site md:h-20 items-center justify-between gap-4 px-4 lg:grid lg:grid-cols-[auto_1fr_auto] xl:grid-cols-[1fr_auto_1fr]">
         <Logo />
-        <nav aria-label="Main" className="hidden items-center gap-9 text-[15px] font-medium md:flex">
+        <nav aria-label="Main" className="hidden items-center justify-center gap-6 text-[15px] font-medium lg:flex xl:gap-9">
           {MAIN_NAV.map((l) => (
             <Link key={l.href} href={l.href} className="text-muted-foreground transition-colors hover:text-foreground">
               {l.label}
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-3 md:flex md:justify-self-end">
+        <div className="hidden items-center gap-3 lg:flex lg:justify-self-end">
           <ThemeToggle className="size-11 rounded-full" />
           <Suspense fallback={<span aria-hidden className="h-11 w-56 lg:w-90" />}>
             <DesktopAccountNav />
           </Suspense>
         </div>
-        <div className="flex items-center gap-1 md:hidden">
+        <div className="flex items-center gap-1 lg:hidden">
           <ThemeToggle className="size-11 rounded-full" />
           <Sheet>
             <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Open menu" className="size-11 rounded-full" />}>

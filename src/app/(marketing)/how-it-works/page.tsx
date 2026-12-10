@@ -1,24 +1,96 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { PageHero, Section } from "@/components/common/section";
 import { BookingWalkthrough } from "@/components/how-it-works/booking-walkthrough";
+import { FaqList } from "@/components/how-it-works/faq-list";
+import { HowCta } from "@/components/how-it-works/how-cta";
+import { HowHero } from "@/components/how-it-works/how-hero";
+import { DriverJobMock, FleetTableMock, JoinSteps } from "@/components/how-it-works/join-steps";
+import { PricingExplainer } from "@/components/how-it-works/pricing-explainer";
+import { RideTimeline } from "@/components/how-it-works/ride-timeline";
+import { SafetyGrid } from "@/components/how-it-works/safety-grid";
+import { SectionHead } from "@/components/how-it-works/section-head";
+import { SectionNav } from "@/components/how-it-works/section-nav";
 import { MotionProvider } from "@/components/landing/motion-provider";
-import { buttonVariants } from "@/components/ui/button";
+import { getFleet } from "@/lib/catalog";
 
-export const metadata: Metadata = { title: "How it works" };
+export const metadata: Metadata = {
+  title: "How it works",
+  description:
+    "How Rezerve works for riders, drivers and fleets: upfront prices, verified drivers and vehicles, pay when you book, and a clear refund policy.",
+};
 
-export default function Page() {
+const fare = (c: { id: string; name: string; baseFare: number; perKm: number }) => ({ id: c.id, name: c.name, baseFare: c.baseFare, perKm: c.perKm });
+
+export default async function Page() {
+  const fleet = await getFleet();
+  const example = fleet.find((c) => c.id === "suv") ?? fleet[0];
+
   return (
-    <>
-      <PageHero title="How it works" subtitle="From request to receipt: a simple booking flow with a verified driver and vehicle every time." />
-      <Section>
-        <MotionProvider>
+    <MotionProvider>
+      <HowHero />
+      <SectionNav />
+
+      <section id="riders" className="scroll-mt-32 py-16 md:py-24 lg:py-32">
+        <div className="mx-auto max-w-site px-4">
+          <SectionHead
+            eyebrow="01 — For riders"
+            lines={["Book a ride", "in four simple steps."]}
+            intro="Tell us where you're going, pick a vehicle class at an upfront price, and pay by card. A verified driver accepts, and you see who's coming before pickup."
+          />
           <BookingWalkthrough />
-        </MotionProvider>
-        <div className="mt-12 text-center">
-          <Link href="/book" className={buttonVariants({ size: "lg", className: "px-6" })}>Book a ride</Link>
         </div>
-      </Section>
-    </>
+      </section>
+
+      <section id="after" className="scroll-mt-32 border-t bg-muted/40 py-16 md:py-24 lg:py-32">
+        <div className="mx-auto max-w-site px-4">
+          <SectionHead
+            eyebrow="02 — After you book"
+            lines={["Always know", "what's happening."]}
+            intro="Every booking moves through the same clear statuses. Your ride page updates at each one, so you're never guessing who's coming or when."
+          />
+          <RideTimeline />
+        </div>
+      </section>
+
+      <PricingExplainer
+        example={fare(example)}
+        classes={fleet.map(fare)}
+      />
+
+      <JoinSteps
+        id="drivers"
+        eyebrow="04 — For drivers"
+        lines={["Drive on your terms.", "Verified first."]}
+        intro="Drive a vehicle from a fleet, an individual owner or our own fleet. Once you're approved, you choose the jobs that suit you and keep every tip."
+        steps={[
+          { title: "Create your driver account", text: "Your name, email, phone and a password. It takes about a minute." },
+          { title: "Upload your documents", text: "Photos of both sides of your license, your insurance and a selfie, so we know it's you." },
+          { title: "Get approved and assigned a vehicle", text: "We review your license, driving record and background check. A fleet or owner then assigns you an approved car." },
+          { title: "Accept jobs and get paid", text: "See the route, time and your pay before you accept. Tips go to you in full and are shown separately." },
+        ]}
+        cta={{ href: "/drivers/register", label: "Drive with us", note: "Takes a minute to start" }}
+        visual={<DriverJobMock />}
+      />
+
+      <JoinSteps
+        id="fleets"
+        muted
+        flip
+        eyebrow="05 — For fleets"
+        lines={["Put your fleet", "to work."]}
+        intro="List your vehicles, bring your own drivers and run everything from one dashboard: assignments, pay, rides and the papers that keep you compliant."
+        steps={[
+          { title: "Register your company", text: "Add your business details with business registration, tax documents and commercial insurance." },
+          { title: "Add your vehicles", text: "Each vehicle needs its registration, insurance and inspection. We track every expiry date for you." },
+          { title: "Invite drivers and set their pay", text: "Send an invite, assign a vehicle and choose each driver's share of the fare." },
+          { title: "Track rides and earnings", text: "See every trip and your share as rides complete, plus a heads-up before any document lapses." },
+        ]}
+        cta={{ href: "/providers/register", label: "Register your fleet", note: "Every fleet is reviewed before its first ride" }}
+        visual={<FleetTableMock />}
+      />
+
+      <SafetyGrid />
+      <FaqList />
+      <HowCta />
+    </MotionProvider>
   );
 }
