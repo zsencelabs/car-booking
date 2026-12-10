@@ -33,7 +33,7 @@ export function RideLifecycle({ steps }: { steps: readonly Step[] }) {
 
         <div ref={ref} className="grid gap-12 lg:grid-cols-2 lg:gap-16">
           <div className="hidden lg:block">
-            <div className="sticky top-32 max-w-[460px]">
+            <div className="sticky top-32 w-full">
               <PhoneMock steps={steps} active={active} />
             </div>
           </div>
@@ -54,7 +54,7 @@ export function RideLifecycle({ steps }: { steps: readonly Step[] }) {
                 <div className={cn("transition-opacity duration-500 lg:opacity-30", i === active && "lg:opacity-100")}>
                   <p className="font-mono text-[11px] text-brand-ink md:text-xs">{s.status}</p>
                   <h3 className="mt-1 text-lg font-semibold tracking-tight md:mt-2 md:text-3xl">{s.title}</h3>
-                  <p className="mt-1 max-w-lg text-sm text-muted-foreground md:mt-3 md:text-base">{s.text}</p>
+                  <p className="mt-1 max-w-xl text-sm text-muted-foreground md:mt-3 md:text-base">{s.text}</p>
                 </div>
               </li>
             ))}
