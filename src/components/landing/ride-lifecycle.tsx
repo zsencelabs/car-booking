@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
-import { Check } from "lucide-react";
+import { Check, CreditCard, MessageCircle, Phone, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EASE, MaskLines } from "./reveal";
 
@@ -65,74 +66,152 @@ export function RideLifecycle({ steps }: { steps: readonly Step[] }) {
   );
 }
 
+/** One line of live detail under the status, per lifecycle step (by index). */
+const STEP_DETAIL = [
+  "Matching nearby SUVs…",
+  "Jordan accepted · arriving in 6 min",
+  "4 min away · 1.2 mi",
+  "Heading to Santa Monica Pier · 18 min left",
+  "Dropped off at 9:42 PM",
+];
+
 function PhoneMock({ steps, active }: { steps: readonly Step[]; active: number }) {
-  const progress = (active + 1) / steps.length;
   const last = active === steps.length - 1;
+  const step = steps[active];
   return (
-    <div className="dark rounded-[2.25rem] border bg-background p-3 text-foreground shadow-2xl shadow-black/20">
-      <div className="overflow-hidden rounded-[1.75rem] border bg-card">
-        <div className="flex items-center justify-between px-5 pt-5">
-          <span className="eyebrow">Booking #DO-20481</span>
-          <span className="font-mono text-xs text-muted-foreground">SUV</span>
-        </div>
+    <div className="relative">
+      {/* soft brand glow behind the card */}
+      <div aria-hidden className="absolute -inset-6 -z-10 rounded-[3rem] bg-primary/15 blur-3xl" />
 
-        <div className="relative mx-5 mt-4 h-1 overflow-hidden rounded-full bg-muted">
-          <motion.div className="absolute inset-y-0 left-0 rounded-full bg-primary" animate={{ width: `${progress * 100}%` }} transition={{ duration: 0.6, ease: EASE }} />
-        </div>
-
-        <div className="h-24 px-5 pt-5">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={steps[active].status}
-              initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -14, filter: "blur(4px)" }}
-              transition={{ duration: 0.35 }}
+      <div className="dark rounded-[2.25rem] border bg-background p-3 text-foreground shadow-2xl shadow-black/25">
+        <div className="overflow-hidden rounded-[1.75rem] border bg-card ring-1 ring-inset ring-white/5">
+          {/* header */}
+          <div className="flex items-center justify-between px-6 pt-6">
+            <span className="eyebrow">Booking #DO-20481</span>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors duration-500",
+                last ? "border-primary/40 bg-primary/10 text-primary" : "border-white/10 bg-white/5 text-muted-foreground",
+              )}
             >
-              <p className="text-xs text-muted-foreground">Status</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight">{steps[active].status}</p>
-            </motion.div>
-          </AnimatePresence>
-        </div>
+              {last ? (
+                <Check className="size-3" />
+              ) : (
+                <span className="relative flex size-1.5">
+                  <span className="absolute inset-0 animate-ping rounded-full bg-primary opacity-75" />
+                  <span className="relative size-1.5 rounded-full bg-primary" />
+                </span>
+              )}
+              {last ? "Complete" : "Live"}
+            </span>
+          </div>
 
-        <div className="space-y-3 border-t p-5 text-sm">
-          <Row label="Pickup" value="LAX, 1 World Way" />
-          <Row label="Drop-off" value="Santa Monica Pier" />
-        </div>
-
-        <AnimatePresence initial={false}>
-          {active >= 1 && (
-            <motion.div
-              key="driver"
-              initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.45, ease: EASE }}
-              className="overflow-hidden"
-            >
-              <div className="flex items-center gap-3 border-t p-5">
-                <span className="grid size-10 place-items-center rounded-full bg-muted font-medium">JR</span>
-                <div className="flex-1">
-                  <p className="font-medium">Jordan R.</p>
-                  <p className="text-xs text-muted-foreground">Black Chevrolet Tahoe · 8KZM214</p>
-                </div>
+          {/* segmented progress */}
+          <div className="mx-6 mt-5 flex gap-1.5">
+            {steps.map((s, i) => (
+              <div key={s.status} className="relative h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+                <motion.div
+                  className="absolute inset-y-0 left-0 rounded-full bg-primary"
+                  initial={false}
+                  animate={{ width: i <= active ? "100%" : "0%" }}
+                  transition={{ duration: 0.5, ease: EASE, delay: i === active ? 0.1 : 0 }}
+                />
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            ))}
+          </div>
 
-        <div className="flex items-center justify-between border-t bg-muted/40 p-5">
-          <span className="text-sm text-muted-foreground">{last ? "Total fare" : "Estimated fare"}</span>
-          <span className="font-mono text-lg font-semibold">{last ? "$38.40" : "$34–39"}</span>
+          {/* status */}
+          <div className="h-[6.5rem] px-6 pt-5">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={step.status}
+                initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, y: -14, filter: "blur(4px)" }}
+                transition={{ duration: 0.35 }}
+              >
+                <p className="text-xs text-muted-foreground">Step {active + 1} of {steps.length}</p>
+                <p className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight">{step.status}</p>
+                <p className="mt-1 text-sm text-primary/90">{STEP_DETAIL[active] ?? ""}</p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* route */}
+          <div className="mx-6 mt-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="relative grid gap-4 pl-7 text-sm">
+              <span aria-hidden className="absolute left-[5px] top-[7px] size-2.5 rounded-full border-2 border-foreground" />
+              <span aria-hidden className="absolute left-[9.5px] top-[19px] h-[calc(100%-32px)] border-l border-dashed border-foreground/30" />
+              <span aria-hidden className="absolute bottom-[7px] left-[5px] size-2.5 rounded-[3px] bg-foreground" />
+              <div className="flex items-baseline justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground">Pickup</p>
+                  <p className="truncate font-medium">LAX, 1 World Way</p>
+                </div>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">9:04 PM</span>
+              </div>
+              <div className="flex items-baseline justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-muted-foreground">Drop-off</p>
+                  <p className="truncate font-medium">Santa Monica Pier</p>
+                </div>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{last ? "9:42 PM" : "~9:40 PM"}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* driver */}
+          <AnimatePresence initial={false}>
+            {active >= 1 && (
+              <motion.div
+                key="driver"
+                initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.45, ease: EASE }}
+                className="overflow-hidden"
+              >
+                <div className="flex items-center gap-4 px-6 pt-5">
+                  <div className="relative shrink-0">
+                    <Image src="/drivers/jordan.jpg" alt="Jordan R., your driver" width={56} height={56} className="size-14 rounded-full object-cover ring-2 ring-primary ring-offset-2 ring-offset-card" />
+                    <span className="absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground">
+                      <Check className="size-3" strokeWidth={3} />
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 font-semibold">
+                      Jordan R.
+                      <span className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground">
+                        <Star className="size-3 fill-amber-400 text-amber-400" />4.9
+                      </span>
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <span className="relative h-6 w-9 shrink-0 overflow-hidden rounded-md">
+                        <Image src="/vehicles/suv.jpg" alt="" fill sizes="36px" className="object-cover" />
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">Black Chevrolet Tahoe</span>
+                      <span className="shrink-0 rounded border border-white/20 bg-white/90 px-1.5 py-px font-mono text-[10px] font-semibold tracking-wider text-neutral-900">8KZM214</span>
+                    </div>
+                  </div>
+                  <div aria-hidden className="flex shrink-0 gap-2">
+                    <span className="grid size-9 place-items-center rounded-full bg-white/10"><MessageCircle className="size-4" /></span>
+                    <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground"><Phone className="size-4" /></span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* fare */}
+          <div className="mt-5 flex items-center justify-between border-t bg-white/[0.03] px-6 py-5">
+            <div>
+              <p className="text-sm text-muted-foreground">{last ? "Total paid" : "Estimated fare"}</p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground/80">
+                {last ? <><Check className="size-3 text-primary" />Receipt sent</> : <><CreditCard className="size-3" />Visa •• 4242</>}
+              </p>
+            </div>
+            <span className="font-mono text-2xl font-semibold tabular-nums">{last ? "$38.40" : "$34–39"}</span>
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="truncate">{value}</span>
     </div>
   );
 }
