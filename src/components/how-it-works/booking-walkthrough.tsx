@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion, useInView, useReducedMotion, type PanInfo } from "motion/react";
-import { BadgeCheck, CalendarDays, Car, CarFront, Check, Clock, Loader2, Lock, Search } from "lucide-react";
+import { BadgeCheck, Briefcase, CalendarDays, CarFront, Check, Clock, CreditCard, Loader2, Lock, Search, Star, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HOW_IT_WORKS } from "@/lib/mock/content";
 import { EASE, Reveal } from "@/components/landing/reveal";
@@ -57,9 +58,9 @@ export function BookingWalkthrough() {
   return (
     <Reveal>
       <div ref={ref}>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-10">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-stretch lg:gap-12">
           {/* ── step rail ── */}
-          <div className="lg:self-center lg:py-8">
+          <div className="lg:flex lg:flex-col lg:justify-center">
             <div className="flex items-center justify-between">
               <span className="eyebrow flex items-center gap-2 text-muted-foreground">
                 <span className="relative flex size-2">
@@ -158,19 +159,18 @@ export function BookingWalkthrough() {
           </div>
 
           {/* ── browser window ── */}
-          <div className="relative isolate grid place-items-center md:px-6 md:py-12 lg:py-8">
-            <div aria-hidden className="absolute inset-0 -z-10 hidden bg-[radial-gradient(circle,color-mix(in_oklch,var(--foreground)_10%,transparent)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_70%)] md:block" />
-            <div aria-hidden className="absolute left-1/2 top-1/2 -z-10 h-[70%] w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--primary)_16%,transparent),transparent)] blur-2xl" />
-            <div className="@container relative w-full max-w-[760px] overflow-hidden rounded-2xl border bg-background shadow-[0_20px_50px_-24px_rgba(0,0,0,0.25)] md:shadow-[0_30px_80px_-20px_rgba(0,0,0,0.18)]">
+          <div className="relative isolate lg:flex lg:flex-col">
+            <div aria-hidden className="absolute inset-x-0 -inset-y-10 -z-10 rounded-[3rem] bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--primary)_14%,transparent),transparent)] blur-2xl" />
+            <div className="@container relative flex w-full flex-col overflow-hidden rounded-2xl border bg-background shadow-[0_20px_50px_-24px_rgba(0,0,0,0.25)] ring-1 ring-black/[0.02] md:shadow-[0_40px_90px_-30px_rgba(0,0,0,0.25)] lg:flex-1">
               {/* chrome */}
               <div className="flex items-center gap-3 border-b bg-muted/50 px-3 py-2 @md:px-4 @md:py-2.5">
                 <div className="hidden gap-1.5 @md:flex">
-                  <span className="size-2.5 rounded-full bg-foreground/15" />
-                  <span className="size-2.5 rounded-full bg-foreground/15" />
-                  <span className="size-2.5 rounded-full bg-foreground/15" />
+                  <span className="size-2.5 rounded-full bg-[#ff5f57]/70" />
+                  <span className="size-2.5 rounded-full bg-[#febc2e]/70" />
+                  <span className="size-2.5 rounded-full bg-[#28c840]/70" />
                 </div>
                 <div className="mx-auto flex h-7 w-full max-w-[340px] items-center justify-center gap-1.5 overflow-hidden rounded-md border bg-background px-3">
-                  <Lock className="size-3 shrink-0 text-muted-foreground" />
+                  <Lock className="size-3 shrink-0 text-brand-ink" />
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.span
                       key={step}
@@ -185,16 +185,19 @@ export function BookingWalkthrough() {
                 <span className="hidden w-[42px] @md:block" />
               </div>
               {/* site nav */}
-              <div className="hidden items-center gap-6 border-b px-5 py-3 @md:flex">
-                <span className="text-xs font-semibold uppercase tracking-[0.18em]">Rezerve</span>
-                <div className="hidden gap-4 text-[11px] text-muted-foreground @md:flex">
-                  <span>Rides</span><span>Safety</span><span>Help</span>
+              <div className="hidden items-center gap-6 border-b px-5 py-2.5 @md:flex">
+                <span className="flex items-center gap-2">
+                  <Image src="/brand/rezerve-mark.png" alt="" width={22} height={22} className="size-[22px] rounded-md" />
+                  <span className="text-xs font-semibold uppercase tracking-[0.18em]">Rezerve</span>
+                </span>
+                <div className="hidden gap-5 text-[11px] text-muted-foreground @md:flex">
+                  <span className="text-foreground">Ride</span><span>My trips</span><span>Safety</span><span>Help</span>
                 </div>
-                <span className="ml-auto grid size-7 place-items-center rounded-full bg-muted text-[10px] font-semibold">AM</span>
+                <span className="ml-auto grid size-7 place-items-center rounded-full bg-primary/20 text-[10px] font-semibold text-brand-ink">AM</span>
               </div>
               {/* page */}
               <motion.div
-                className="h-[372px] touch-pan-y overflow-hidden p-4 @md:h-[400px] @md:p-5 @lg:h-[330px] @lg:p-7"
+                className="h-[372px] touch-pan-y overflow-hidden p-4 @md:h-[400px] @md:p-5 @lg:h-auto @lg:min-h-[420px] @lg:flex-1 @lg:p-7"
                 onPanEnd={onSwipe}
               >
                 <AnimatePresence mode="wait" initial={false}>
@@ -265,7 +268,54 @@ function WhereScreen({ instant }: { instant: boolean }) {
           </motion.span>
         </div>
       </div>
+      <RouteMap className="mt-4 hidden min-h-0 flex-1 @lg:block" drawn={drop.length > 0} chip={ready ? "27 km · about 38 min" : undefined} />
       <p className="mt-3 text-center text-[11px] text-muted-foreground">Pay when you book. Full refund before a driver accepts.</p>
+    </div>
+  );
+}
+
+/**
+ * A stylised map: soft street grid, a dashed route from pickup (ring) to
+ * drop-off (square), and an optional car riding along it (0–1).
+ */
+function RouteMap({ className, drawn = true, chip, car, instant = false }: { className?: string; drawn?: boolean; chip?: string; car?: number; instant?: boolean }) {
+  const path = "M 60 150 C 160 150, 170 60, 280 70 S 420 130, 540 50";
+  return (
+    <div
+      className={cn(
+        "relative overflow-hidden rounded-2xl border bg-muted/40",
+        // street grid, independent of the route's scale
+        "bg-[linear-gradient(color-mix(in_oklch,var(--foreground)_6%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklch,var(--foreground)_6%,transparent)_1px,transparent_1px)] [background-size:36px_36px]",
+        className,
+      )}
+    >
+      {/* The route always fits (meet); roads and coast run past the viewBox to fill any shape. */}
+      <svg aria-hidden viewBox="20 20 560 160" preserveAspectRatio="xMidYMid meet" overflow="visible" className="absolute inset-0 size-full p-3">
+        <path d="M -2000 112 L 2600 92" stroke="currentColor" strokeOpacity="0.07" strokeWidth="12" className="text-foreground" />
+        <path d="M 190 -400 L 250 600" stroke="currentColor" strokeOpacity="0.07" strokeWidth="9" className="text-foreground" />
+        <path d="M 440 -400 L 395 600" stroke="currentColor" strokeOpacity="0.05" strokeWidth="7" className="text-foreground" />
+        <path d="M 520 600 C 560 200, 640 150, 2600 110 L 2600 600 Z" className="fill-sky-500/10" />
+        <motion.path
+          d={path} fill="none" stroke="var(--primary)" strokeWidth="4" strokeLinecap="round"
+          initial={false} animate={{ pathLength: drawn ? 1 : 0, opacity: drawn ? 1 : 0 }}
+          transition={{ duration: 1.1, ease: EASE }}
+        />
+        <path d={path} fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" strokeDasharray="2 8" strokeLinecap="round" className="text-foreground" />
+        <circle cx="60" cy="150" r="9" className="fill-background stroke-foreground" strokeWidth="4" />
+        <rect x="531" y="41" width="18" height="18" rx="4" className="fill-foreground" />
+        {car !== undefined && <CarOnRoute path={path} to={car} instant={instant} />}
+      </svg>
+      <AnimatePresence>
+        {chip && (
+          <motion.span
+            initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: EASE }}
+            className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border bg-background/90 px-3 py-1 font-mono text-[11px] shadow-sm backdrop-blur"
+          >
+            <span className="size-1.5 rounded-full bg-primary" />{chip}
+          </motion.span>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -300,9 +350,9 @@ function Fade({ show, delay = 0, children }: { show: boolean; delay?: number; ch
 }
 
 const RIDES = [
-  { name: "Economy", seats: 4, eta: "4 min", price: "$28–32" },
-  { name: "Comfort", seats: 4, eta: "6 min", price: "$33–37" },
-  { name: "SUV", seats: 6, eta: "5 min", price: "$44–49" },
+  { name: "Economy", seats: 4, bags: 2, eta: "4 min", price: "$28–32", image: "/vehicles/economy.jpg" },
+  { name: "Comfort", seats: 4, bags: 3, eta: "6 min", price: "$33–37", image: "/vehicles/comfort.jpg" },
+  { name: "SUV", seats: 6, bags: 5, eta: "5 min", price: "$44–49", image: "/vehicles/suv.jpg" },
 ];
 
 function PickScreen({ instant }: { instant: boolean }) {
@@ -311,26 +361,38 @@ function PickScreen({ instant }: { instant: boolean }) {
   return (
     <div className="flex h-full flex-col">
       <PageTitle sub="LAX → Santa Monica Pier · Today 6:30 PM">Choose a vehicle</PageTitle>
-      <div className="grid gap-2 @lg:grid-cols-3 @lg:gap-3">
+      <div className="grid gap-2 @lg:grid-cols-3 @lg:gap-4">
         {RIDES.map((r, i) => (
           <motion.div
             key={r.name}
             initial={instant ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: i * 0.1, ease: EASE }}
-            className="relative flex items-center gap-3 rounded-xl border p-3 @lg:flex-col @lg:items-start @lg:gap-2 @lg:p-4"
+            className="relative flex items-center gap-3 rounded-xl border p-2.5 @lg:flex-col @lg:items-stretch @lg:gap-0 @lg:overflow-hidden @lg:p-0"
           >
             {sel === i && (
-              <motion.span layoutId="ride-pick-web" className="absolute inset-0 rounded-xl border-2 border-primary bg-primary/10" transition={{ type: "spring", stiffness: 380, damping: 32 }} />
+              <motion.span layoutId="ride-pick-web" className="absolute inset-0 z-10 rounded-xl border-2 border-primary bg-primary/[0.06]" transition={{ type: "spring", stiffness: 380, damping: 32 }} />
             )}
-            <span className="relative grid size-9 place-items-center rounded-lg bg-muted">
-              {r.name === "SUV" ? <CarFront className="size-4" /> : <Car className="size-4" />}
+            <span className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg bg-muted @lg:h-auto @lg:w-full @lg:rounded-none @lg:aspect-[16/8]">
+              <Image src={r.image} alt="" fill sizes="(min-width: 1024px) 240px, 56px" className="object-cover" />
+              {sel === i && (
+                <span className="absolute right-2 top-2 z-20 hidden items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground @lg:inline-flex">
+                  <Check className="size-3" strokeWidth={3} /> Selected
+                </span>
+              )}
             </span>
-            <div className="relative min-w-0 flex-1">
-              <p className="text-sm font-medium">{r.name}</p>
-              <p className="text-xs text-muted-foreground">{r.seats} seats · {r.eta} away</p>
+            <div className="relative min-w-0 flex-1 @lg:flex @lg:items-end @lg:justify-between @lg:gap-2 @lg:p-3.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{r.name}</p>
+                <p className="mt-0.5 flex items-center gap-2.5 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1"><Users className="size-3" />{r.seats}</span>
+                  <span className="inline-flex items-center gap-1"><Briefcase className="size-3" />{r.bags}</span>
+                  <span className="inline-flex items-center gap-1"><Clock className="size-3" />{r.eta}</span>
+                </p>
+              </div>
+              <span className="hidden font-mono text-base font-semibold @lg:block">{r.price}</span>
             </div>
-            <span className="relative font-mono text-sm @lg:mt-1 @lg:text-base @lg:font-semibold">{r.price}</span>
+            <span className="relative font-mono text-sm @lg:hidden">{r.price}</span>
           </motion.div>
         ))}
       </div>
@@ -370,11 +432,25 @@ function ConfirmScreen({ instant }: { instant: boolean }) {
                 transition={{ type: "spring", stiffness: 300, damping: 26 }}
                 className="flex items-center gap-3"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-muted font-semibold">JR</span>
-                <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 font-medium">Jordan R. <BadgeCheck className="size-4 text-brand-ink" aria-label="Verified" /></p>
-                  <p className="text-xs text-muted-foreground">Black Chevrolet Tahoe</p>
+                <span className="block shrink-0 rounded-full bg-primary p-[2px]">
+                  <span className="block rounded-full bg-background p-[2px]">
+                    <Image src="/drivers/jordan.jpg" alt="" width={48} height={48} className="block size-11 rounded-full object-cover @lg:size-12" />
+                  </span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 font-medium">
+                    Jordan R. <BadgeCheck className="size-4 text-brand-ink" aria-label="Verified" />
+                    <span className="inline-flex items-center gap-0.5 text-xs font-normal text-muted-foreground"><Star className="size-3 fill-amber-400 text-amber-400" />4.9</span>
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+                    Black Chevrolet Tahoe
+                    <span className="rounded border bg-muted px-1.5 py-px font-mono text-[10px] font-semibold tracking-wider text-foreground">8KZM214</span>
+                  </p>
                 </div>
+                <span className="hidden text-right @lg:block">
+                  <span className="block font-mono text-sm font-semibold">6 min</span>
+                  <span className="block text-[11px] text-muted-foreground">to pickup</span>
+                </span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -386,11 +462,12 @@ function ConfirmScreen({ instant }: { instant: boolean }) {
           <Info k="Plate" v={found ? "8KZM214" : "—"} mono />
         </div>
       </div>
+      <RouteMap className="mt-3 hidden min-h-0 flex-1 @lg:block" chip={found ? "Jordan is 6 min from LAX" : "Searching nearby drivers…"} />
       <motion.span
         initial={false}
         animate={found ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
         transition={{ duration: 0.35, delay: instant ? 0 : 0.3, ease: EASE }}
-        className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary/15 py-3 text-sm font-medium text-brand-ink"
+        className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary/15 py-3 text-sm font-medium text-brand-ink @lg:mt-3"
       >
         <Check className="size-4" strokeWidth={3} /> Confirmed · updates on your ride page
       </motion.span>
@@ -412,26 +489,13 @@ function PayScreen({ instant }: { instant: boolean }) {
   return (
     <div className="flex h-full flex-col">
       <PageTitle sub="Booking DO-20481 · SUV">{arrived ? "Trip complete" : "On your way"}</PageTitle>
-      <div className="grid gap-3 @lg:grid-cols-[1.3fr_1fr]">
-        <div className="rounded-2xl border p-4">
+      <div className="grid gap-3 @lg:min-h-0 @lg:flex-1 @lg:grid-cols-[1.3fr_1fr]">
+        <div className="flex flex-col rounded-2xl border p-4">
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>LAX</span><span>Santa Monica Pier</span>
           </div>
-          <div className="relative mt-4 h-1.5 rounded-full bg-muted">
-            <motion.div
-              className="absolute inset-y-0 left-0 rounded-full bg-primary"
-              initial={{ width: instant ? "100%" : "0%" }} animate={{ width: "100%" }}
-              transition={{ duration: 2, ease: "easeInOut" }}
-            />
-            <motion.span
-              className="absolute top-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-background bg-foreground text-background shadow"
-              initial={{ left: instant ? "100%" : "0%" }} animate={{ left: "100%" }}
-              transition={{ duration: 2, ease: "easeInOut" }}
-            >
-              <CarFront className="size-3" />
-            </motion.span>
-          </div>
-          <p className="mt-5 text-xs text-muted-foreground">{arrived ? "Dropped off at 6:52 PM" : "Arriving around 6:52 PM"}</p>
+          <TripMap instant={instant} />
+          <p className="mt-3 text-xs text-muted-foreground">{arrived ? "Dropped off at 6:52 PM" : "Arriving around 6:52 PM"}</p>
         </div>
         <motion.div
           initial={false}
@@ -443,10 +507,61 @@ function PayScreen({ instant }: { instant: boolean }) {
           <div className="flex justify-between"><span className="text-muted-foreground">Paid when booking</span><span className="font-mono">$40.00</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Tip for Jordan</span><span className="font-mono">{arrived ? "$6.00" : "—"}</span></div>
           <div className="flex justify-between border-t pt-2 font-medium"><span>Total</span><span className="font-mono">{arrived ? "$46.00" : "$40.00"}</span></div>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><CreditCard className="size-3.5" />Visa •• 4242</p>
           <p className="text-xs text-muted-foreground">{arrived ? "Tips are optional and go 100% to your driver" : "Nothing more to pay for the ride"}</p>
         </motion.div>
       </div>
-      <p className="mt-auto pt-3 text-center text-[11px] text-muted-foreground">Paid by card through Rezerve. Your receipt is on the ride page.</p>
+      <p className="mt-auto pt-3 text-center text-[11px] text-muted-foreground @lg:mt-0">Paid by card through Rezerve. Your receipt is on the ride page.</p>
     </div>
+  );
+}
+
+/** Step 4's map: the car drives from pickup to drop-off once. */
+function TripMap({ instant }: { instant: boolean }) {
+  const [at, setAt] = useState(instant ? 1 : 0);
+  useEffect(() => {
+    if (instant) return;
+    const t = setTimeout(() => setAt(1), 60);
+    return () => clearTimeout(t);
+  }, [instant]);
+  return <RouteMap className="mt-3 h-24 @lg:h-auto @lg:min-h-28 @lg:flex-1" car={at} instant={instant} />;
+}
+
+/** A car marker that drives along `path` (inside the map's SVG) to fraction `to`. */
+function CarOnRoute({ path, to, instant }: { path: string; to: number; instant: boolean }) {
+  const ref = useRef<SVGPathElement>(null);
+  const [pt, setPt] = useState({ x: 60, y: 150 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const total = el.getTotalLength();
+    if (instant) {
+      const p = el.getPointAtLength(total * to);
+      // Reduced motion: jump straight to the end, no animation frames.
+      const raf = requestAnimationFrame(() => setPt({ x: p.x, y: p.y }));
+      return () => cancelAnimationFrame(raf);
+    }
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 2000);
+      const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      const p = el.getPointAtLength(total * to * eased);
+      setPt({ x: p.x, y: p.y });
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, instant]);
+  return (
+    <>
+      <path ref={ref} d={path} fill="none" stroke="none" />
+      <g transform={`translate(${pt.x} ${pt.y})`}>
+        <circle r="15" className="fill-foreground stroke-background" strokeWidth="4" />
+        <g transform="translate(-7 -7)" className="text-background">
+          <CarFront width={14} height={14} />
+        </g>
+      </g>
+    </>
   );
 }
