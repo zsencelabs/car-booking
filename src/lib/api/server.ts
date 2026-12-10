@@ -48,11 +48,12 @@ async function request(path: string, opts: Options, token: string | undefined) {
     method: opts.method ?? "GET",
     headers: {
       accept: "application/json",
-      ...(opts.body !== undefined && { "content-type": "application/json" }),
+      // FormData (file uploads) sets its own multipart content type.
+      ...(opts.body !== undefined && !(opts.body instanceof FormData) && { "content-type": "application/json" }),
       ...(token && { authorization: `Bearer ${token}` }),
       ...proxyHeaders(clientIp),
     },
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    body: opts.body instanceof FormData ? opts.body : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     cache: "no-store",
   });
 }

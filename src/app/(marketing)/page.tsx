@@ -16,13 +16,13 @@ import { BRAND } from "@/lib/config";
 import {
   LIFECYCLE_STEPS, SAFETY_FEATURES, TESTIMONIALS, VERIFICATION_CHECKS,
 } from "@/lib/mock/content";
-import { VEHICLE_CATEGORIES } from "@/lib/mock/vehicle-categories";
+import { getFleet } from "@/lib/catalog";
 import { getTrustFacts } from "@/lib/site-content";
 
 const safetyFeatures = SAFETY_FEATURES.map(({ title, text }) => ({ title, text }));
 
 export default async function HomePage() {
-  const facts = await getTrustFacts();
+  const [facts, fleet] = await Promise.all([getTrustFacts(), getFleet()]);
   return (
     <MotionProvider>
       <Hero
@@ -31,7 +31,7 @@ export default async function HomePage() {
       />
       <FactMarquee facts={facts} />
       <RideLifecycle steps={LIFECYCLE_STEPS} />
-      <CategoryRail categories={VEHICLE_CATEGORIES} />
+      <CategoryRail categories={fleet} />
       <BookingSteps />
       <WhyDropoff />
       <SafetyChecklist groups={VERIFICATION_CHECKS} features={safetyFeatures} />

@@ -62,7 +62,20 @@ export type PanelForm =
   | { type: "trust-facts"; facts: string[]; defaults: string[]; usingDefaults: boolean };
 
 /** A vehicle class's fare settings, in cents. */
-export type PricingCategory = { id: string; name: string; active: boolean; baseFareCents: number; minimumFareCents: number; perKmBandCents: number[] };
+export type PricingCategory = {
+  id: string; name: string; active: boolean; baseFareCents: number; minimumFareCents: number; perKmBandCents: number[];
+  /** What the website shows for the class. */
+  display: CategoryDisplay;
+};
+
+export type CategoryDisplay = {
+  description: string; examples: string; etaLabel: string; passengers: number; luggage: number;
+  imageAlt: string; photoCredit: string;
+  /** The photo riders see now: the uploaded one, else the built-in one. */
+  imageSrc: string;
+  /** True when an admin uploaded the photo (it can be removed to go back to the built-in one). */
+  uploaded: boolean;
+};
 
 export type PanelData = {
   title: string;

@@ -7,6 +7,7 @@ import type { Invitation } from "@/lib/api/types";
 import { getSessionUser } from "@/lib/auth/session";
 import type { Role } from "@/lib/auth/roles";
 import { SITE_CONTENT_TAG } from "@/lib/site-content-tag";
+import { CATALOG_TAG } from "@/lib/catalog-shared";
 import type { Op } from "./types";
 
 export type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string; fields?: Record<string, string> };
@@ -266,5 +267,55 @@ export async function updatePricing(categoryId: string, values: { baseFare: stri
   if (!id.safeParse(categoryId).success || !parsed.success) {
     return { ok: false, error: parsed.error?.issues[0]?.message ?? "Please check the rates." };
   }
-  return run(() => api(`/admin/vehicle-categories/${path(categoryId)}`, { method: "PATCH", body: parsed.data }), "admin");
+  const result = await run(() => api(`/admin/vehicle-categories/${path(categoryId)}`, { method: "PATCH", body: parsed.data }), "admin");
+  if (result.ok) updateTag(CATALOG_TAG);
+  return result;
+}
+
+const displaySchema = z.object({
+  description: z.string().trim().min(2, "Add a short description").max(300, "Keep the description under 300 characters"),
+  examples: z.string().trim().max(200, "Keep the examples under 200 characters"),
+  etaLabel: z.string().trim().max(20, "Keep the wait time short, e.g. 5 min"),
+  passengers: z.coerce.number().int().min(1, "At least 1 passenger").max(16, "At most 16 passengers"),
+  luggage: z.coerce.number().int().min(0).max(16, "At most 16 bags"),
+  imageAlt: z.string().trim().max(200, "Keep the photo description under 200 characters"),
+  photoCredit: z.string().trim().max(100, "Keep the credit under 100 characters"),
+});
+
+/** What the website shows for a vehicle class: text, capacity and photo details. */
+export async function updateCategoryDisplay(categoryId: string, values: Record<string, string | number>): Promise<Result> {
+  const denied = await signedIn("admin");
+  if (denied) return denied;
+  const parsed = displaySchema.safeParse(values);
+  if (!id.safeParse(categoryId).success || !parsed.success) return { ok: false, error: parsed.error?.issues[0]?.message ?? "Please check the form." };
+  const result = await run(() => api(`/admin/vehicle-categories/${path(categoryId)}`, { method: "PATCH", body: parsed.data }), "admin");
+  if (result.ok) updateTag(CATALOG_TAG);
+  return result;
+}
+
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/** Uploads a vehicle class photo (form field "file"). The API stores it and checks it again. */
+export async function uploadCategoryImage(categoryId: string, form: FormData): Promise<Result> {
+  const denied = await signedIn("admin");
+  if (denied) return denied;
+  const file = form.get("file");
+  if (!id.safeParse(categoryId).success || !(file instanceof File) || !file.size) return { ok: false, error: "Choose a photo to upload" };
+  if (!PHOTO_TYPES.includes(file.type)) return { ok: false, error: "Upload a JPEG, PNG or WebP photo" };
+  if (file.size > 4 * 1024 * 1024) return { ok: false, error: "Photos can be up to 4 MB" };
+  const body = new FormData();
+  body.set("file", file, file.name || "photo");
+  const result = await run(() => api(`/admin/vehicle-categories/${path(categoryId)}/image`, { method: "POST", body }), "admin");
+  if (result.ok) updateTag(CATALOG_TAG);
+  return result;
+}
+
+/** Removes an uploaded photo, so the class shows its built-in one again. */
+export async function removeCategoryImage(categoryId: string): Promise<Result> {
+  const denied = await signedIn("admin");
+  if (denied) return denied;
+  if (!id.safeParse(categoryId).success) return { ok: false, error: "Unknown vehicle class" };
+  const result = await run(() => api(`/admin/vehicle-categories/${path(categoryId)}/image`, { method: "DELETE" }), "admin");
+  if (result.ok) updateTag(CATALOG_TAG);
+  return result;
 }

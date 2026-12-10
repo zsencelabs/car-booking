@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Briefcase, ChevronDown, User } from "lucide-react";
 import type { VehicleCategory } from "@/types";
 import { cn } from "@/lib/utils";
+import { isLocalUrl } from "@/lib/catalog-shared";
+import { PhotoCredit } from "@/components/common/photo-credit";
 import { EASE, MaskLines } from "./reveal";
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
@@ -21,7 +23,7 @@ export function CategoryRail({ categories }: { categories: VehicleCategory[] }) 
 
   // Phones: opening a lower row closes the one above, which can carry the tapped row
   // up off the screen. Once the swap has settled, bring it back under the site header.
-  function pick(id: VehicleCategory["id"]) {
+  function pick(id: string) {
     setActiveId(id);
     if (wide()) return;
     window.setTimeout(() => {
@@ -46,13 +48,14 @@ export function CategoryRail({ categories }: { categories: VehicleCategory[] }) 
           </Link>
         </div>
 
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-16">
-          <div>
-          <ul aria-label="Vehicle classes" className="border-t">
+        {/* Desktop: the list and the card stretch to the same height. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-stretch lg:gap-16">
+          <div className="lg:flex lg:flex-col">
+          <ul aria-label="Vehicle classes" className="border-t lg:flex lg:flex-1 lg:flex-col">
             {categories.map((c, i) => {
               const selected = c.id === activeId;
               return (
-                <li key={c.id} ref={(el) => { rows.current[c.id] = el; }} className="scroll-mt-24 border-b md:scroll-mt-28">
+                <li key={c.id} ref={(el) => { rows.current[c.id] = el; }} className="scroll-mt-24 border-b md:scroll-mt-28 lg:flex lg:flex-1">
                   <button
                     type="button"
                     aria-pressed={selected}
@@ -61,14 +64,14 @@ export function CategoryRail({ categories }: { categories: VehicleCategory[] }) 
                     onMouseEnter={() => { if (wide()) setActiveId(c.id); }}
                     onFocus={() => { if (wide()) setActiveId(c.id); }}
                     onClick={() => pick(c.id)}
-                    className="relative flex w-full items-center gap-4 rounded-xl py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-6 sm:py-5"
+                    className="relative flex w-full items-center gap-4 rounded-xl py-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-6 sm:py-5 lg:py-3"
                   >
                     {selected && (
                       <motion.span layoutId="cat-hl" className="absolute inset-y-0 -left-4 -right-4 -z-10 rounded-xl bg-muted/60" transition={{ type: "spring", stiffness: 400, damping: 36 }} />
                     )}
                     <span className="w-6 shrink-0 font-mono text-xs text-muted-foreground">0{i + 1}</span>
                     <span aria-hidden className={cn("relative h-9 w-12 shrink-0 overflow-hidden rounded-lg transition-opacity sm:h-10 sm:w-14", selected ? "opacity-100" : "opacity-50")}>
-                      <Image src={c.image} alt="" fill sizes="56px" className="object-cover" />
+                      <Image src={c.image} alt="" fill sizes="56px" unoptimized={isLocalUrl(c.image)} className="object-cover" />
                     </span>
                     <span className={cn("min-w-0 flex-1 truncate text-2xl font-semibold tracking-tight transition-colors sm:text-3xl md:text-4xl", selected ? "text-foreground" : "text-muted-foreground/60")}>
                       {c.name}
@@ -105,13 +108,13 @@ export function CategoryRail({ categories }: { categories: VehicleCategory[] }) 
               );
             })}
           </ul>
-          <p className="mt-4 text-xs text-muted-foreground lg:hidden">{NOTE}</p>
           </div>
 
-          <div className="hidden lg:sticky lg:top-32 lg:block lg:self-start">
-            <div className="overflow-hidden rounded-3xl border bg-card">
-              {/* Photo. Every class's photo is mounted so switching on hover never waits on a download. */}
-              <div className="relative aspect-[16/10] overflow-hidden">
+          <div className="hidden lg:flex lg:flex-col">
+            <div className="flex flex-1 flex-col overflow-hidden rounded-3xl border bg-card">
+              {/* Photo. Every class's photo is mounted so switching on hover never waits on a download.
+                  It grows to take up any height the list has over the card. */}
+              <div className="relative min-h-44 flex-1 overflow-hidden">
                 {categories.map((c) => (
                   <motion.div
                     key={c.id}
@@ -122,29 +125,29 @@ export function CategoryRail({ categories }: { categories: VehicleCategory[] }) 
                     transition={{ duration: 0.6, ease: EASE }}
                   >
                     <Image
-                      src={c.image} alt={c.id === active.id ? `${c.name} class: ${c.imageAlt.toLowerCase()}` : ""} fill
-                      sizes="(min-width: 1024px) 40vw, 1px" className="object-cover"
+                      src={c.image} alt={c.id === active.id ? c.imageAlt || `${c.name} class` : ""} fill
+                      sizes="(min-width: 1024px) 40vw, 1px" unoptimized={isLocalUrl(c.image)} className="object-cover"
                     />
                   </motion.div>
                 ))}
                 <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-card via-card/10 to-transparent" />
-                <Credit category={active} />
+                <PhotoCredit credit={active.photoCredit} className="right-3 top-3" />
               </div>
-              <div className="p-7 pt-2">
+              <div className="p-6 pt-1">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={active.id}
                     initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.3, ease: EASE }}
                   >
-                    <ClassDetails category={active} />
+                    <ClassDetails category={active} compact />
                   </motion.div>
                 </AnimatePresence>
               </div>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">{NOTE}</p>
           </div>
         </div>
+        <p className="mt-4 text-xs text-muted-foreground lg:mt-5">{NOTE}</p>
       </div>
     </section>
   );
@@ -152,52 +155,64 @@ export function CategoryRail({ categories }: { categories: VehicleCategory[] }) 
 
 const NOTE = "Estimates only. Your price is quoted when you book and confirmed when the ride is completed.";
 
-function Credit({ category: c }: { category: VehicleCategory }) {
-  return (
-    <a
-      href={`https://unsplash.com/@${c.photoCredit.username}?utm_source=rezerve&utm_medium=referral`}
-      target="_blank" rel="noopener noreferrer"
-      className="absolute right-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-[10px] text-white/80 backdrop-blur hover:text-white"
-    >
-      Photo: {c.photoCredit.name} / Unsplash
-    </a>
-  );
-}
-
 /** One class's photo, for the in-place view on phones. */
 function ClassPhoto({ category: c, sizes }: { category: VehicleCategory; sizes: string }) {
   return (
     <div className="relative aspect-[16/10] overflow-hidden">
-      <Image src={c.image} alt={`${c.name} class: ${c.imageAlt.toLowerCase()}`} fill sizes={sizes} className="object-cover" />
+      <Image src={c.image} alt={c.imageAlt || `${c.name} class`} fill sizes={sizes} unoptimized={isLocalUrl(c.image)} className="object-cover" />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-card via-card/10 to-transparent" />
-      <Credit category={c} />
+      <PhotoCredit credit={c.photoCredit} className="right-3 top-3" />
     </div>
   );
 }
 
-/** What a class offers, and the button to book it. Shared by the phone and desktop views. */
-function ClassDetails({ category: c }: { category: VehicleCategory }) {
+/**
+ * What a class offers, and the button to book it. Shared by the phone view and
+ * the desktop card; `compact` packs it tighter so the card matches the list.
+ */
+function ClassDetails({ category: c, compact = false }: { category: VehicleCategory; compact?: boolean }) {
+  const book = (
+    <Link
+      href={`/book?categoryId=${c.id}`}
+      className={cn(
+        "flex h-11 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90",
+        compact ? "px-6" : "mt-6",
+      )}
+    >
+      Book {c.name}
+    </Link>
+  );
+  const prices = (
+    <dl className={cn("grid grid-cols-2 font-mono text-sm", compact ? "gap-6" : "mt-6 gap-4 border-t pt-5")}>
+      <div><dt className="text-xs text-muted-foreground">Base</dt><dd className="mt-1">{usd(c.baseFare)}</dd></div>
+      <div><dt className="text-xs text-muted-foreground">Per km, first 50 km</dt><dd className="mt-1">{usd(c.perKm)}</dd></div>
+    </dl>
+  );
   return (
     <>
-      <p className="eyebrow">{c.name}</p>
-      <p className="mt-3 text-lg leading-snug lg:mt-4 lg:text-xl">{c.description}</p>
-      <p className="mt-2 text-sm text-muted-foreground">{c.examples}</p>
+      <div className="flex items-baseline justify-between gap-4">
+        <p className="eyebrow">{c.name}</p>
+        {compact && c.eta && <p className="font-mono text-xs text-primary">~{c.eta} away</p>}
+      </div>
+      <p className={cn("leading-snug", compact ? "mt-2 text-lg" : "mt-3 text-lg")}>{c.description}</p>
+      {c.examples && <p className={cn("text-sm text-muted-foreground", compact ? "mt-1" : "mt-2")}>{c.examples}</p>}
 
-      <div className="mt-6 space-y-5 lg:mt-8">
+      <div className={cn(compact ? "mt-5 grid grid-cols-2 gap-6" : "mt-6 space-y-5")}>
         <Capacity label="Passengers" icon={<User className="size-3.5" />} n={c.passengers} max={8} />
         <Capacity label="Luggage" icon={<Briefcase className="size-3.5" />} n={c.luggage} max={8} />
       </div>
 
-      <dl className="mt-6 grid grid-cols-2 gap-4 border-t pt-5 font-mono text-sm lg:mt-8 lg:pt-6">
-        <div><dt className="text-xs text-muted-foreground">Base</dt><dd className="mt-1">{usd(c.baseFare)}</dd></div>
-        <div><dt className="text-xs text-muted-foreground">Per km, first 50 km</dt><dd className="mt-1">{usd(c.perKm)}</dd></div>
-      </dl>
-      <Link
-        href={`/book?categoryId=${c.id}`}
-        className="mt-6 flex h-11 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 lg:mt-8"
-      >
-        Book {c.name}
-      </Link>
+      {compact ? (
+        <div className="mt-5 flex items-end justify-between gap-6 border-t pt-5">
+          {prices}
+          {book}
+        </div>
+      ) : (
+        <>
+          {prices}
+          {book}
+        </>
+      )}
     </>
   );
 }

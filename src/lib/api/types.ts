@@ -52,6 +52,13 @@ export type Category = {
   minimumFareCents: number;
   examples: string;
   active: boolean;
+  sortOrder?: number;
+  /** Uploaded photo: a path on the API ("/media/…") or an absolute CDN URL. Null: the built-in photo. */
+  imageUrl?: string | null;
+  imageAlt?: string;
+  photoCredit?: string;
+  /** Typical wait shown on the website, e.g. "3 min". */
+  etaLabel?: string;
 };
 
 export type Place = { address: string; lat: number; lng: number };

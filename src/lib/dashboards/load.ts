@@ -11,6 +11,7 @@ import { viewerTimeZone } from "@/lib/time-zone";
 import type { VehicleCategoryId } from "@/types";
 import { PAPERS_WARN_DAYS, papersDue } from "./papers";
 import { TRUST_FACTS } from "@/lib/mock/content";
+import { toVehicleCategory } from "@/lib/catalog";
 import type { DashboardConfig, DashboardRow, PapersVehicle, RowAction, WorkItem, PaymentSettings } from "./types";
 
 // ── Shared helpers ──
@@ -500,7 +501,7 @@ async function admin(tz: string): Promise<DashboardConfig> {
       { id: "verification", label: "Verification", icon: "shield" },
       { id: "people", label: "Drivers & fleets", icon: "users" },
       { id: "vehicles", label: "Vehicles", icon: "car" },
-      { id: "pricing", label: "Pricing", icon: "card" },
+      { id: "pricing", label: "Vehicle classes", icon: "car" },
       { id: "site", label: "Site content", icon: "text" },
       { id: "audit", label: "Audit log", icon: "scroll" },
     ],
@@ -568,8 +569,8 @@ async function admin(tz: string): Promise<DashboardConfig> {
         }],
       },
       pricing: {
-        title: "Pricing",
-        text: "Each vehicle class is priced by distance in 50 km bands, each with its own rate per km. A 120 km trip pays the first band's rate for 0–50 km, the second band's for 50–100 km and the third band's for the last 20 km. The last band's rate keeps applying beyond it. New prices apply to new quotes; booked rides keep their price.",
+        title: "Vehicle classes",
+        text: "What riders see for each class on the website (photo, description, capacity, wait time) and how it's priced. Changes show on the site on the next page load. Each vehicle class is priced by distance in 50 km bands, each with its own rate per km. A 120 km trip pays the first band's rate for 0–50 km, the second band's for 50–100 km and the third band's for the last 20 km. The last band's rate keeps applying beyond it. New prices apply to new quotes; booked rides keep their price.",
         stats: [
           { k: String(categories.filter((c) => c.active).length), v: "active vehicle classes" },
           { k: categories.length ? `${money(Math.min(...categories.map((c) => c.perKmBandCents[0])))}/km` : "—", v: "lowest first-band rate" },
@@ -577,7 +578,18 @@ async function admin(tz: string): Promise<DashboardConfig> {
         ],
         forms: [...(paymentSettings ? [{ type: "payments" as const, settings: paymentSettings }] : []), {
           type: "pricing",
-          categories: categories.map((c) => ({ id: c.id, name: c.name, active: c.active, baseFareCents: c.baseFareCents, minimumFareCents: c.minimumFareCents, perKmBandCents: c.perKmBandCents })),
+          categories: categories.map((c) => {
+            const shown = toVehicleCategory(c);
+            return {
+              id: c.id, name: c.name, active: c.active, baseFareCents: c.baseFareCents, minimumFareCents: c.minimumFareCents, perKmBandCents: c.perKmBandCents,
+              display: {
+                description: shown.description, examples: shown.examples, etaLabel: shown.eta,
+                passengers: c.passengers, luggage: c.luggage,
+                imageAlt: shown.imageAlt, photoCredit: c.photoCredit ?? "",
+                imageSrc: shown.image, uploaded: !!c.imageUrl,
+              },
+            };
+          }),
         }],
         sections: [],
       },

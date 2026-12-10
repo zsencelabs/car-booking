@@ -7,7 +7,8 @@ export type VehicleCategoryId =
   | "van";
 
 export interface VehicleCategory {
-  id: VehicleCategoryId;
+  /** One of the built-in ids, or any id an admin created. */
+  id: string;
   name: string;
   description: string;
   passengers: number;
@@ -16,12 +17,12 @@ export interface VehicleCategory {
   baseFare: number;
   /** Per-km rate for the first 50 km. */
   perKm: number;
-  /** Photo in /public, 1200×750. */
+  /** Photo URL: a built-in one in /public, or one an admin uploaded (served by the API). */
   image: string;
   /** Short description of the photo, for alt text. */
   imageAlt: string;
-  /** Unsplash photographer. */
-  photoCredit: { name: string; username: string };
+  /** Who took the photo; `href` links to them when known. */
+  photoCredit: { label: string; href?: string } | null;
   examples: string;
   eta: string;
 }

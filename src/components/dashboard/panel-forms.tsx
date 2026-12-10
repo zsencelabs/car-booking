@@ -1,14 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, Check, Copy, Loader2, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, Copy, ImagePlus, Loader2, Minus, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePaymentSettings, updatePricing, updateTrustFacts, type Result } from "@/lib/dashboards/actions";
-import type { CompanyValues, PanelForm, PapersVehicle, PaymentSettings, PricingCategory } from "@/lib/dashboards/types";
+import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePaymentSettings, updatePricing, updateTrustFacts, updateCategoryDisplay, uploadCategoryImage, removeCategoryImage, type Result } from "@/lib/dashboards/actions";
+import type { CategoryDisplay, CompanyValues, PanelForm, PapersVehicle, PaymentSettings, PricingCategory } from "@/lib/dashboards/types";
+import { isLocalUrl } from "@/lib/catalog-shared";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -386,8 +388,10 @@ function PricingCard({ category }: { category: PricingCategory }) {
         <h2 className="text-[15px] font-semibold tracking-tight">{category.name}</h2>
         {!category.active && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Hidden from riders</span>}
       </div>
+      <CategoryDisplayForm id={category.id} name={category.name} display={category.display} />
+      <h3 className="mt-6 border-t pt-5 text-sm font-semibold">Prices</h3>
       <form
-        className="mt-4 space-y-4"
+        className="mt-3 space-y-4"
         onSubmit={(e) => { e.preventDefault(); submit(() => updatePricing(category.id, { baseFare, minimumFare, bands }), `${category.name} prices saved`); }}
       >
         <div className="grid grid-cols-2 gap-3">
@@ -438,6 +442,136 @@ function PricingCard({ category }: { category: PricingCategory }) {
         <Problem text={error} />
       </form>
     </section>
+  );
+}
+
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
+
+/**
+ * Shrinks a photo in the browser before upload: at most 1600 px wide, WebP.
+ * Keeps uploads small and fast; falls back to the original if the browser can't.
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / bitmap.width);
+    if (scale === 1 && file.size < 600 * 1024) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/webp", 0.85));
+    if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".webp", { type: "image/webp" });
+  } catch {
+    return file;
+  }
+}
+
+/** The photo and text riders see for a class on the website. */
+function CategoryDisplayForm({ id, name, display }: { id: string; name: string; display: CategoryDisplay }) {
+  const { pending, error, submit } = useSubmit();
+  const photo = useSubmit();
+  const [values, setValues] = useState({
+    description: display.description, examples: display.examples, etaLabel: display.etaLabel,
+    passengers: String(display.passengers), luggage: String(display.luggage),
+    imageAlt: display.imageAlt, photoCredit: display.photoCredit,
+  });
+  const [preview, setPreview] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string>();
+  const set = (k: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValues((v) => ({ ...v, [k]: e.target.value }));
+  const field = `${id}-display-`;
+  const src = preview ?? display.imageSrc;
+
+  async function choose(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0];
+    e.target.value = "";
+    setPhotoError(undefined);
+    if (!picked) return;
+    if (!PHOTO_TYPES.includes(picked.type)) return setPhotoError("Choose a JPEG, PNG or WebP photo.");
+    const file = await shrinkPhoto(picked);
+    if (file.size > PHOTO_MAX_BYTES) return setPhotoError("That photo is over 4 MB, even after shrinking. Try a smaller one.");
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    const form = new FormData();
+    form.set("file", file);
+    photo.submit(() => uploadCategoryImage(id, form), `${name} photo updated`, () => setPreview(null));
+  }
+
+  return (
+    <div>
+      <h3 className="text-sm font-semibold">On the website</h3>
+      <div className="mt-3 space-y-4">
+        <div className="flex items-start gap-4">
+          <div className="relative aspect-[16/10] w-44 shrink-0 overflow-hidden rounded-lg border bg-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element -- previews are blob: URLs; local API photos can't go through the optimizer */}
+            {preview || isLocalUrl(src) ? <img src={src} alt="" className="size-full object-cover" /> : <Image src={src} alt="" fill sizes="176px" className="object-cover" />}
+            {photo.pending && <span className="absolute inset-0 grid place-items-center bg-black/40"><Loader2 aria-hidden className="size-5 animate-spin text-white" /></span>}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap gap-1.5">
+              <label className={cn("inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium hover:bg-muted focus-within:ring-2 focus-within:ring-ring", photo.pending && "pointer-events-none opacity-50")}>
+                <ImagePlus aria-hidden className="size-3.5" />{display.uploaded ? "Replace" : "Upload"} photo
+                <input type="file" accept={PHOTO_TYPES.join(",")} className="sr-only" onChange={choose} disabled={photo.pending} />
+              </label>
+              {display.uploaded && (
+                <Button type="button" size="sm" variant="ghost" className="h-8 px-2 text-xs" disabled={photo.pending} onClick={() => photo.submit(() => removeCategoryImage(id), `${name} is back to its built-in photo`)}>
+                  <Trash2 aria-hidden className="size-3.5" />Remove
+                </Button>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {display.uploaded ? "Showing your uploaded photo." : "Showing the built-in photo."} JPEG, PNG or WebP up to 4 MB; wide landscape shots look best. Saved as soon as you pick it.
+            </p>
+            <Problem text={photoError ?? photo.error} />
+          </div>
+        </div>
+
+        <form
+          className="space-y-3"
+          onSubmit={(e) => { e.preventDefault(); submit(() => updateCategoryDisplay(id, values), `${name} details saved`); }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor={`${field}description`}>Description</Label>
+            <textarea id={`${field}description`} required minLength={2} maxLength={300} rows={2} value={values.description} onChange={set("description")}
+              className="w-full rounded-md border bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`${field}examples`}>Example cars</Label>
+            <Input id={`${field}examples`} maxLength={200} value={values.examples} onChange={set("examples")} placeholder="Toyota Camry, Honda Accord" className="h-9" />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor={`${field}passengers`}>Passengers</Label>
+              <Input id={`${field}passengers`} type="number" min={1} max={16} required value={values.passengers} onChange={set("passengers")} className="h-9" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${field}luggage`}>Bags</Label>
+              <Input id={`${field}luggage`} type="number" min={0} max={16} required value={values.luggage} onChange={set("luggage")} className="h-9" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${field}eta`}>Typical wait</Label>
+              <Input id={`${field}eta`} maxLength={20} value={values.etaLabel} onChange={set("etaLabel")} placeholder="5 min" className="h-9" />
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor={`${field}alt`}>Photo description</Label>
+              <Input id={`${field}alt`} maxLength={200} value={values.imageAlt} onChange={set("imageAlt")} placeholder="A black SUV parked outside" className="h-9" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${field}credit`}>Photo credit (optional)</Label>
+              <Input id={`${field}credit`} maxLength={100} value={values.photoCredit} onChange={set("photoCredit")} placeholder="Jane Doe / Unsplash" className="h-9" />
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit" variant="outline" disabled={pending}>{pending && <Loader2 aria-hidden className="size-4 animate-spin" />}Save details</Button>
+          </div>
+          <Problem text={error} />
+        </form>
+      </div>
+    </div>
   );
 }
 
