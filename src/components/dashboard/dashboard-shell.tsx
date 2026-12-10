@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft, BarChart3, BriefcaseBusiness, Building2, CalendarDays, CarFront, Clock3, CreditCard, FileText, LayoutDashboard, LifeBuoy, ListChecks,
   LogOut, Mail, MapPin, Menu, Plus, ReceiptText, ScrollText, ShieldCheck, Users, Wallet, type LucideIcon,
+  Type,
 } from "lucide-react";
 import { EASE } from "@/components/landing/reveal";
 import { MotionProvider } from "@/components/landing/motion-provider";
@@ -26,7 +27,7 @@ import { WorkspaceView } from "./workspace-view";
 const ICONS: Record<IconName, LucideIcon> = {
   car: CarFront, calendar: CalendarDays, card: CreditCard, receipt: ReceiptText, briefcase: BriefcaseBusiness, list: ListChecks,
   wallet: Wallet, file: FileText, clock: Clock3, users: Users, chart: BarChart3, shield: ShieldCheck, scroll: ScrollText, overview: LayoutDashboard,
-  plus: Plus, mail: Mail, building: Building2,
+  plus: Plus, mail: Mail, building: Building2, text: Type,
 };
 
 const subscribeClock = (tick: () => void) => {

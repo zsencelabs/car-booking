@@ -1,11 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { api, ApiError, errorMessage } from "@/lib/api/server";
 import type { Invitation } from "@/lib/api/types";
 import { getSessionUser } from "@/lib/auth/session";
 import type { Role } from "@/lib/auth/roles";
+import { SITE_CONTENT_TAG } from "@/lib/site-content-tag";
 import type { Op } from "./types";
 
 export type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string; fields?: Record<string, string> };
@@ -234,6 +235,21 @@ export async function updatePaymentSettings(partialPaymentEnabled: boolean, depo
   if (denied) return denied;
   if (!Number.isInteger(depositPercent) || depositPercent < 10 || depositPercent > 90) return { ok: false, error: "Enter a deposit from 10% to 90%" };
   return run(() => api("/admin/settings", { method: "PATCH", body: { partialPaymentEnabled, depositPercent } }), "admin");
+}
+
+const trustFactsSchema = z
+  .array(z.string().trim().min(2, "Each fact needs at least 2 characters").max(60, "Keep each fact to 60 characters or fewer"))
+  .max(12, "At most 12 facts");
+
+/** Admin: the facts that scroll under the home page hero. An empty list goes back to the built-in facts. */
+export async function updateTrustFacts(facts: string[]): Promise<Result> {
+  const denied = await signedIn("admin");
+  if (denied) return denied;
+  const parsed = trustFactsSchema.safeParse(facts);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
+  const result = await run(() => api("/admin/site-content", { method: "PATCH", body: { trustFacts: parsed.data } }), "admin");
+  if (result.ok) updateTag(SITE_CONTENT_TAG);
+  return result;
 }
 
 const pricingSchema = z.object({

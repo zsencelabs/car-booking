@@ -2,7 +2,7 @@ import type { VehicleCategoryId } from "@/types";
 
 /** What each dashboard shows, built on the server from the API for the signed-in user. */
 export type IconName =
-  | "car" | "calendar" | "card" | "receipt" | "briefcase" | "list" | "wallet" | "file" | "clock" | "users" | "chart" | "shield" | "scroll" | "overview" | "plus" | "mail" | "building";
+  | "car" | "calendar" | "card" | "receipt" | "briefcase" | "list" | "wallet" | "file" | "clock" | "users" | "chart" | "shield" | "scroll" | "overview" | "plus" | "mail" | "building" | "text";
 
 /** A change the dashboard can ask the server to make. See lib/dashboards/actions.ts. */
 export type Op =
@@ -58,7 +58,8 @@ export type PanelForm =
   | { type: "company"; values: CompanyValues; status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED" }
   | { type: "vehicle"; categories: { id: string; name: string; passengers: number }[] }
   | { type: "pricing"; categories: PricingCategory[] }
-  | { type: "payments"; settings: PaymentSettings };
+  | { type: "payments"; settings: PaymentSettings }
+  | { type: "trust-facts"; facts: string[]; defaults: string[]; usingDefaults: boolean };
 
 /** A vehicle class's fare settings, in cents. */
 export type PricingCategory = { id: string; name: string; active: boolean; baseFareCents: number; minimumFareCents: number; perKmBandCents: number[] };

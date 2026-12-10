@@ -40,7 +40,7 @@ export const FAQS = [
 /* ---------- Landing page ---------- */
 
 export const TRUST_FACTS = [
-  "Pay after your ride",
+  "Upfront prices, paid securely by card",
   "100% of tips go to drivers",
   "Background-checked drivers",
   "Insured, inspected vehicles",

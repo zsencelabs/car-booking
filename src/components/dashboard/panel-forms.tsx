@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { AlertTriangle, Check, Copy, Loader2, Minus, Plus } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Check, Copy, Loader2, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePaymentSettings, updatePricing, type Result } from "@/lib/dashboards/actions";
+import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePaymentSettings, updatePricing, updateTrustFacts, type Result } from "@/lib/dashboards/actions";
 import type { CompanyValues, PanelForm, PapersVehicle, PaymentSettings, PricingCategory } from "@/lib/dashboards/types";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -501,6 +501,99 @@ function PaymentsForm({ settings }: { settings: PaymentSettings }) {
   );
 }
 
+const MAX_FACTS = 12;
+const FACT_MAX = 60;
+
+/** Admin: the facts that scroll under the home page hero. */
+function TrustFactsForm({ facts: saved, defaults, usingDefaults }: { facts: string[]; defaults: string[]; usingDefaults: boolean }) {
+  const { pending, error, submit } = useSubmit();
+  // Keys keep inputs stable while rows move.
+  const [rows, setRows] = useState(() => saved.map((text, i) => ({ key: i, text })));
+  const [nextKey, setNextKey] = useState(saved.length);
+  const facts = rows.map((r) => r.text.trim());
+  const filled = facts.filter(Boolean);
+  const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const changed = !same(facts, saved);
+  const isDefault = same(filled, defaults);
+  const invalid = rows.some((r) => r.text.trim().length > 0 && r.text.trim().length < 2) || filled.length === 0;
+
+  const set = (key: number, text: string) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, text } : r)));
+  const move = (i: number, by: -1 | 1) => setRows((rs) => {
+    const next = [...rs];
+    [next[i], next[i + by]] = [next[i + by], next[i]];
+    return next;
+  });
+  const add = () => { setRows((rs) => [...rs, { key: nextKey, text: "" }]); setNextKey((k) => k + 1); };
+  const resetToDefaults = () => {
+    setRows(defaults.map((text, i) => ({ key: nextKey + i, text })));
+    setNextKey((k) => k + defaults.length);
+  };
+
+  return (
+    <section className={card}>
+      <h2 className="text-[15px] font-semibold tracking-tight">Home page fact strip</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        The short facts that scroll under the hero, in this order. Keep each one short and true.
+        {usingDefaults && " You're seeing the built-in list; saving makes it yours to change."}
+      </p>
+
+      <div aria-hidden className="mt-4 overflow-hidden rounded-lg border bg-neutral-950 py-3 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+        <div className="flex w-max gap-6 px-4">
+          {(filled.length ? filled : ["Add a fact to preview it"]).map((f, i) => (
+            <span key={i} className="flex items-center gap-6 whitespace-nowrap font-mono text-xs text-neutral-400">
+              {f}
+              <span className="size-1 rotate-45 bg-primary" />
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <form
+        className="mt-4 space-y-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          // Saving exactly the built-in list stores nothing, so future default updates still apply.
+          submit(() => updateTrustFacts(isDefault ? [] : filled), "Fact strip saved");
+        }}
+      >
+        <ol className="space-y-2">
+          {rows.map((r, i) => {
+            const len = r.text.trim().length;
+            return (
+              <li key={r.key} className="flex items-center gap-1.5">
+                <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+                <div className="relative min-w-0 flex-1">
+                  <Input
+                    aria-label={`Fact ${i + 1}`}
+                    value={r.text}
+                    maxLength={FACT_MAX}
+                    onChange={(e) => set(r.key, e.target.value)}
+                    aria-invalid={len > 0 && len < 2}
+                    className="h-9 pr-12"
+                  />
+                  <span className={cn("pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] tabular-nums", len >= FACT_MAX - 5 ? "text-amber-600" : "text-muted-foreground/70")}>
+                    {len}/{FACT_MAX}
+                  </span>
+                </div>
+                <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Move fact ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="size-4" /></Button>
+                <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Move fact ${i + 1} down`} disabled={i === rows.length - 1} onClick={() => move(i, 1)}><ArrowDown className="size-4" /></Button>
+                <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Remove fact ${i + 1}`} disabled={rows.length === 1} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><X className="size-4" /></Button>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="flex flex-wrap items-center gap-2 pt-2">
+          <Button type="button" variant="outline" size="sm" onClick={add} disabled={rows.length >= MAX_FACTS}><Plus className="size-4" />Add fact</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={resetToDefaults} disabled={isDefault && rows.length === defaults.length}><RotateCcw className="size-4" />Reset to defaults</Button>
+          <span className="text-xs text-muted-foreground">{rows.length}/{MAX_FACTS} facts</span>
+          <Button type="submit" className="ml-auto" disabled={pending || !changed || invalid}>{pending && <Loader2 aria-hidden className="size-4 animate-spin" />}Save</Button>
+        </div>
+      </form>
+      <Problem text={error} />
+    </section>
+  );
+}
+
 function PricingForm({ categories }: { categories: PricingCategory[] }) {
   if (!categories.length) return <section className={card}><p className="text-sm text-muted-foreground">No vehicle classes yet.</p></section>;
   return <div className="grid gap-5 lg:grid-cols-2">{categories.map((c) => <PricingCard key={c.id} category={c} />)}</div>;
@@ -518,6 +611,7 @@ export function PanelForms({ forms }: { forms: PanelForm[] }) {
           case "vehicle": return <VehicleForm key="vehicle" categories={f.categories} />;
           case "pricing": return <PricingForm key="pricing" categories={f.categories} />;
           case "payments": return <PaymentsForm key="payments" settings={f.settings} />;
+          case "trust-facts": return <TrustFactsForm key="trust-facts" facts={f.facts} defaults={f.defaults} usingDefaults={f.usingDefaults} />;
           case "company": return <CompanyForm key="company" values={f.values} status={f.status} />;
           case "papers": return <PapersForm key="papers" vehicles={f.vehicles} />;
           case "license": return <LicenseForm key="license" licenseNumber={f.licenseNumber} licenseState={f.licenseState} licenseExpiresAt={f.licenseExpiresAt} />;

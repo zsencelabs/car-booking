@@ -10,6 +10,7 @@ import { BOOKING_STATUS, day, money, shortPlace, VEHICLE_STATUS, VERIFICATION, w
 import { viewerTimeZone } from "@/lib/time-zone";
 import type { VehicleCategoryId } from "@/types";
 import { PAPERS_WARN_DAYS, papersDue } from "./papers";
+import { TRUST_FACTS } from "@/lib/mock/content";
 import type { DashboardConfig, DashboardRow, PapersVehicle, RowAction, WorkItem, PaymentSettings } from "./types";
 
 // ── Shared helpers ──
@@ -460,7 +461,10 @@ async function admin(tz: string): Promise<DashboardConfig> {
     api<Page<AuditEntry>>("/admin/audit-logs", { query: { limit: 50 } }),
     api<Category[]>("/admin/vehicle-categories"),
   ]);
-  const paymentSettings = await api<PaymentSettings>("/admin/settings").catch(() => null);
+  const [paymentSettings, siteContent] = await Promise.all([
+    api<PaymentSettings>("/admin/settings").catch(() => null),
+    api<{ trustFacts: string[]; updatedAt: string | null }>("/admin/site-content").catch(() => null),
+  ]);
 
   const decide = (entity: "drivers" | "providers" | "vehicles", id: string): RowAction[] => [
     { label: "Approve", tone: "primary", op: { kind: "verify", entity, id, decision: "APPROVED" } },
@@ -497,6 +501,7 @@ async function admin(tz: string): Promise<DashboardConfig> {
       { id: "people", label: "Drivers & fleets", icon: "users" },
       { id: "vehicles", label: "Vehicles", icon: "car" },
       { id: "pricing", label: "Pricing", icon: "card" },
+      { id: "site", label: "Site content", icon: "text" },
       { id: "audit", label: "Audit log", icon: "scroll" },
     ],
     workspace: {
@@ -574,6 +579,23 @@ async function admin(tz: string): Promise<DashboardConfig> {
           type: "pricing",
           categories: categories.map((c) => ({ id: c.id, name: c.name, active: c.active, baseFareCents: c.baseFareCents, minimumFareCents: c.minimumFareCents, perKmBandCents: c.perKmBandCents })),
         }],
+        sections: [],
+      },
+      site: {
+        title: "Site content",
+        text: "Text on the public website that you can change without a release. Changes show on the next page load.",
+        stats: [
+          { k: String((siteContent?.trustFacts.length || TRUST_FACTS.length)), v: "facts in the home page strip" },
+          { k: siteContent?.trustFacts.length ? "Custom" : "Default", v: "fact list in use" },
+          { k: siteContent?.updatedAt && siteContent.trustFacts.length ? when(siteContent.updatedAt, tz) : "—", v: "last changed" },
+        ],
+        notice: siteContent ? undefined : "Couldn't load the site content from the API. Try again in a moment.",
+        forms: siteContent ? [{
+          type: "trust-facts" as const,
+          facts: siteContent.trustFacts.length ? siteContent.trustFacts : [...TRUST_FACTS],
+          defaults: [...TRUST_FACTS],
+          usingDefaults: !siteContent.trustFacts.length,
+        }] : [],
         sections: [],
       },
       audit: {
