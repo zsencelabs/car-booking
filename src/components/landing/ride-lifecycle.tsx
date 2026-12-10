@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
-import { Check, CreditCard, MessageCircle, Phone, Star } from "lucide-react";
+import { Check, CreditCard, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EASE, MaskLines } from "./reveal";
 
@@ -169,9 +169,13 @@ function PhoneMock({ steps, active }: { steps: readonly Step[]; active: number }
                 transition={{ duration: 0.45, ease: EASE }}
                 className="overflow-hidden"
               >
-                <div className="flex items-center gap-4 px-6 pt-5">
+                <div className="flex items-center gap-4 px-6 pt-5 pb-1">
                   <div className="relative shrink-0">
-                    <Image src="/drivers/jordan.jpg" alt="Jordan R., your driver" width={56} height={56} className="size-14 rounded-full object-cover ring-2 ring-primary ring-offset-2 ring-offset-card" />
+                    <span className="block rounded-full bg-primary p-[2px]">
+                      <span className="block rounded-full bg-card p-[2px]">
+                        <Image src="/drivers/jordan.jpg" alt="Jordan R., your driver" width={56} height={56} className="block size-14 rounded-full object-cover" />
+                      </span>
+                    </span>
                     <span className="absolute -right-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground">
                       <Check className="size-3" strokeWidth={3} />
                     </span>
@@ -190,10 +194,6 @@ function PhoneMock({ steps, active }: { steps: readonly Step[]; active: number }
                       <span className="truncate text-xs text-muted-foreground">Black Chevrolet Tahoe</span>
                       <span className="shrink-0 rounded border border-white/20 bg-white/90 px-1.5 py-px font-mono text-[10px] font-semibold tracking-wider text-neutral-900">8KZM214</span>
                     </div>
-                  </div>
-                  <div aria-hidden className="flex shrink-0 gap-2">
-                    <span className="grid size-9 place-items-center rounded-full bg-white/10"><MessageCircle className="size-4" /></span>
-                    <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground"><Phone className="size-4" /></span>
                   </div>
                 </div>
               </motion.div>
