@@ -6,7 +6,6 @@ import { HowHero } from "@/components/how-it-works/how-hero";
 import { DriverJobMock, FleetTableMock, JoinSteps } from "@/components/how-it-works/join-steps";
 import { PricingExplainer } from "@/components/how-it-works/pricing-explainer";
 import { RideTimeline } from "@/components/how-it-works/ride-timeline";
-import { SafetyGrid } from "@/components/how-it-works/safety-grid";
 import { SectionHead } from "@/components/how-it-works/section-head";
 import { SectionNav } from "@/components/how-it-works/section-nav";
 import { MotionProvider } from "@/components/landing/motion-provider";
@@ -88,7 +87,6 @@ export default async function Page() {
         visual={<FleetTableMock />}
       />
 
-      <SafetyGrid />
       <FaqList />
       <HowCta />
     </MotionProvider>

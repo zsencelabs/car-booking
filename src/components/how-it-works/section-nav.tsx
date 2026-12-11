@@ -9,7 +9,6 @@ export const HOW_SECTIONS = [
   { id: "pricing", label: "Pricing & payment" },
   { id: "drivers", label: "Drivers" },
   { id: "fleets", label: "Fleets" },
-  { id: "safety", label: "Safety" },
   { id: "faq", label: "FAQ" },
 ] as const;
 
