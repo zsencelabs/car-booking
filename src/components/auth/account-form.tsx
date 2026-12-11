@@ -62,7 +62,7 @@ export function AccountForm({ role }: { role: AccountRole }) {
         return;
       }
       // A rider goes back to the ride they were booking, if that's where they came from.
-      router.push(role === "CUSTOMER" && next && canAccess("customer", next) ? next : res.path);
+      router.replace(role === "CUSTOMER" && next && canAccess("customer", next) ? next : res.path);
       router.refresh();
     });
 

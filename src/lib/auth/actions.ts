@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { api, ApiError, clearSessionCookies, errorMessage, setSessionCookies } from "@/lib/api/server";
 import { REFRESH_COOKIE } from "@/lib/api/tokens";
@@ -30,7 +30,8 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   await setSessionCookies(result);
   const role = roleFromApi(result.user.role);
   const target = safeReturnPath(next);
-  redirect(target && canAccess(role, target) ? target : ROLE_INFO[role].path);
+  // Replace, not push: Back from the destination shouldn't land on /login and bounce forward again.
+  redirect(target && canAccess(role, target) ? target : ROLE_INFO[role].path, RedirectType.replace);
 }
 
 export type SignUp =

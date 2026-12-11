@@ -94,7 +94,7 @@ function GoogleIdentityButton({ role = "CUSTOMER", next, context = "signin" }: G
     startTransition(async () => {
       const res = await googleSignIn({ idToken: credential, ...latest.current });
       if (!res.ok) return setError(res.error);
-      router.push(res.path);
+      router.replace(res.path);
       router.refresh();
     });
   }, [router]);
