@@ -7,7 +7,8 @@ import { BookingSkeleton } from "@/components/booking/booking-skeleton";
 import { CancelBooking } from "@/components/booking/cancel-booking";
 import { PrintReceipt } from "@/components/booking/print-receipt";
 import { FinishPayment, TipDriver } from "@/components/payments/ride-payment";
-import { StatusTimeline } from "@/components/common/status-timeline";
+import { LiveRide } from "@/components/booking/live-ride";
+import { RideTracker, type TrackerStep } from "@/components/booking/ride-tracker";
 import { buttonVariants } from "@/components/ui/button";
 import { api, ApiError } from "@/lib/api/server";
 import type { Booking, BookingEvent, BookingStatus } from "@/lib/api/types";
@@ -19,7 +20,25 @@ import { viewerTimeZone } from "@/lib/time-zone";
 export const metadata: Metadata = { title: "Your ride", robots: { index: false } };
 
 /** The normal path of a ride, shown as a timeline. */
-const PATH: BookingStatus[] = ["SEARCHING", "DRIVER_ASSIGNED", "DRIVER_EN_ROUTE", "DRIVER_ARRIVED", "IN_PROGRESS", "COMPLETED"];
+const PATH = ["SEARCHING", "DRIVER_ASSIGNED", "DRIVER_EN_ROUTE", "DRIVER_ARRIVED", "IN_PROGRESS", "COMPLETED"] as const satisfies readonly BookingStatus[];
+type PathStatus = (typeof PATH)[number];
+const onPath = (s: BookingStatus): s is PathStatus => (PATH as readonly BookingStatus[]).includes(s);
+/** Short labels for the tracker's step list. */
+const STEP_LABEL: Record<PathStatus, string> = {
+  SEARCHING: "Finding a driver",
+  DRIVER_ASSIGNED: "Driver confirmed",
+  DRIVER_EN_ROUTE: "Driver on the way",
+  DRIVER_ARRIVED: "Driver at pickup",
+  IN_PROGRESS: "Ride in progress",
+  COMPLETED: "Arrived",
+};
+/** "4:15 PM", or "Dec 11 · 4:15 PM" when it wasn't today. */
+function stepTime(iso: string, tz?: string) {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
+  const day = (x: Date) => x.toLocaleDateString("en-US", { timeZone: tz });
+  return day(d) === day(new Date()) ? time : `${d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: tz })} · ${time}`;
+}
 /** A rider may cancel until the ride starts (matches the API). */
 const CANCELLABLE: BookingStatus[] = ["PENDING", "SEARCHING", "AWAITING_PROVIDER", "DRIVER_ASSIGNED", "CONFIRMED", "DRIVER_EN_ROUTE", "DRIVER_ARRIVED"];
 
@@ -43,7 +62,7 @@ async function RideContent({ params, searchParams }: PageProps<"/rides/[id]">) {
   const tz = await viewerTimeZone();
   const status = booking.status;
   const cancelled = status === "CANCELLED";
-  const current = status === "CONFIRMED" ? "DRIVER_ASSIGNED" : PATH.includes(status) ? status : status === "PAID" || status === "PAYMENT_PENDING" ? "COMPLETED" : "SEARCHING";
+  const current: PathStatus = status === "CONFIRMED" ? "DRIVER_ASSIGNED" : onPath(status) ? status : status === "PAID" || status === "PAYMENT_PENDING" ? "COMPLETED" : "SEARCHING";
   const fare = booking.finalFareCents ?? booking.quotedFareCents;
 
   const finished = status === "COMPLETED" || status === "PAID" || status === "PAYMENT_PENDING";
@@ -54,9 +73,15 @@ async function RideContent({ params, searchParams }: PageProps<"/rides/[id]">) {
     ? (({ refund, keep }) => keep > 0 ? `You'll get ${money(refund)} back. ${money(keep)} (the ${booking.depositPercent}% deposit share) is kept because a driver has already accepted.` : `You'll get the full ${money(refund)} back to your card.`)(refundIfCancelled(booking))
     : undefined;
   const round = booking.tripType === "ROUND_TRIP";
+  // Each step reached so far, with the latest time the ride got there.
+  const reached = PATH.indexOf(current);
+  const steps: TrackerStep[] = PATH.map((key, i) => {
+    const event = i <= reached || finished ? events.findLast((e) => e.toStatus === key) : undefined;
+    return { key, label: STEP_LABEL[key], at: event ? stepTime(event.createdAt, tz) : undefined };
+  });
 
   const trip = (
-    <aside className="h-fit space-y-4 rounded-2xl border bg-card p-5 text-sm order-first md:order-none md:sticky md:top-28 print:border-0 print:p-0">
+    <aside className={`h-fit space-y-4 rounded-2xl border bg-card p-5 text-sm md:order-none md:sticky md:top-28 print:border-0 print:p-0 ${finished || cancelled || unpaid ? "order-first" : ""}`}>
       {finished && (
         <div className="flex items-start justify-between gap-3 border-b pb-3">
           <div>
@@ -109,6 +134,7 @@ async function RideContent({ params, searchParams }: PageProps<"/rides/[id]">) {
   );
 
   return (
+    <LiveRide bookingId={booking.id} status={status}>
     <div className="mx-auto max-w-site space-y-6 px-4 py-6 md:space-y-8 md:py-10">
       <div className="flex items-start gap-3">
         {unpaid ? <CreditCard className="mt-0.5 size-8 shrink-0 text-amber-500 md:size-9" /> : cancelled ? <XCircle className="mt-0.5 size-8 shrink-0 text-muted-foreground md:size-9" /> : <CheckCircle2 className="mt-0.5 size-8 shrink-0 text-emerald-500 md:size-9" />}
@@ -120,7 +146,7 @@ async function RideContent({ params, searchParams }: PageProps<"/rides/[id]">) {
         </div>
       </div>
 
-      {/* Phones: the trip and price come first. Desktop: they sit in the right-hand column. */}
+      {/* Phones: live status comes first during a ride; the receipt (or payment) first once it's over. Desktop: the trip sits in the right-hand column. */}
       <div className="flex flex-col gap-6 *:min-w-0 md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-start">
         <div className="contents *:min-w-0 md:flex md:flex-col md:gap-6 print:hidden">
           {unpaid && STRIPE_KEY && (
@@ -136,11 +162,10 @@ async function RideContent({ params, searchParams }: PageProps<"/rides/[id]">) {
             <TipDriver bookingId={booking.id} driverName={booking.driver.user.name} fareCents={fare} />
           )}
           {!cancelled && !unpaid && (
-            <div className="rounded-2xl border bg-card p-5 md:p-6">
-              <h2 className="mb-4 text-lg font-semibold">Ride status</h2>
-              <StatusTimeline steps={PATH.map((s) => BOOKING_STATUS[s])} current={BOOKING_STATUS[current]} done={finished} />
-              {status === "SEARCHING" && <p className="mt-4 text-sm text-muted-foreground">We&apos;re offering your ride to verified drivers. This page updates when one accepts; refresh to check.</p>}
-            </div>
+            <RideTracker
+              steps={steps} current={PATH.indexOf(current)} done={finished}
+              driverName={booking.driver?.user.name} plate={booking.vehicle?.licensePlate}
+            />
           )}
 
           <div className="rounded-2xl border bg-card p-5 md:p-6">
@@ -185,6 +210,7 @@ async function RideContent({ params, searchParams }: PageProps<"/rides/[id]">) {
         {trip}
       </div>
     </div>
+    </LiveRide>
   );
 }
 

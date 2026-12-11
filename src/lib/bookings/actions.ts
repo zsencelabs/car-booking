@@ -6,6 +6,7 @@ import { z } from "zod";
 import { api, errorMessage } from "@/lib/api/server";
 import type { Booking, PaymentStart } from "@/lib/api/types";
 import { getSessionUser } from "@/lib/auth/session";
+import { apiUrl } from "@/lib/api/tokens";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -102,4 +103,22 @@ export async function cancelBooking(id: string, reason?: string): Promise<Action
   }
   revalidatePath(`/rides/${parsed.data.id}`);
   return { ok: true };
+}
+
+/**
+ * Where the rider's page can open a WebSocket for live updates on their ride:
+ * the API's `/live` socket with a two-minute ticket (browsers can't send our
+ * bearer token on a socket). Null when signed out or not their ride.
+ */
+export async function liveRideUrl(bookingId: string): Promise<string | null> {
+  if (!idSchema.safeParse(bookingId).success) return null;
+  try {
+    const { path, ticket } = await api<{ path: string; ticket: string }>(`/bookings/${encodeURIComponent(bookingId)}/live-ticket`, { method: "POST", body: {} });
+    const url = new URL(path, apiUrl());
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    url.searchParams.set("ticket", ticket);
+    return url.toString();
+  } catch {
+    return null;
+  }
 }

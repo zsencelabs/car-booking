@@ -43,6 +43,12 @@
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
   }
+  --animate-ride-search: ride-search 1.6s ease-in-out infinite;
+  /* The "finding a driver" bar on the ride page sweeps left to right. */
+  @keyframes ride-search {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(300%); }
+  }
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
