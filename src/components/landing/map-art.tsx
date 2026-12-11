@@ -15,7 +15,8 @@ const WATER = "fill-[oklch(0.2_0.03_245)]";
 /** Deterministic pseudo-random in [0,1) for a block coordinate. */
 const hash = (i: number, j: number) => {
   const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
-  return s - Math.floor(s);
+  // Rounded so the server and browser agree to the last digit (Math.sin can differ in the far decimals).
+  return Math.round((s - Math.floor(s)) * 1e4) / 1e4;
 };
 
 export function CityBlocks({

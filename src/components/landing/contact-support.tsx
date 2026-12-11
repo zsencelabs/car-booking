@@ -11,7 +11,7 @@ const CHANNELS: { icon: LucideIcon; label: string; value: string; href: string; 
   { icon: Mail, label: "Email us", value: BRAND.supportEmail, href: `mailto:${BRAND.supportEmail}`, external: true },
   { icon: Phone, label: "Call us", value: BRAND.supportPhone, href: `tel:${BRAND.supportPhone.replace(/[^\d+]/g, "")}`, external: true },
   { icon: LifeBuoy, label: "Help center", value: "Answers on bookings, payments and partner onboarding", href: "/help" },
-  { icon: ShieldCheck, label: "During a ride", value: "Reach support and report safety issues from your active booking", href: "/safety" },
+  { icon: ShieldCheck, label: "During a ride", value: "Call or email us with your ride reference, and 911 in an emergency", href: "/safety" },
 ];
 
 export function ContactSupport() {
@@ -68,7 +68,7 @@ export function ContactSupport() {
           {/* form */}
           <Reveal delay={0.1} className="min-w-0">
             <p className="eyebrow mb-6 text-muted-foreground">Send us a message</p>
-            <ContactForm idPrefix="home-" className="rounded-none border-0 bg-transparent p-0" />
+            <ContactForm idPrefix="home-" className="rounded-none border-0 bg-transparent p-0 md:p-0" />
           </Reveal>
         </div>
       </div>

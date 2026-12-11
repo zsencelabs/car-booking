@@ -1,24 +1,18 @@
 import type { Metadata } from "next";
-import { Mail, Phone } from "lucide-react";
-import { ContactForm } from "@/components/common/contact-form";
-import { PageHero, Section } from "@/components/common/section";
-import { BRAND } from "@/lib/config";
+import { ContactHero, ContactMain, ContactPartners } from "@/components/contact/contact-page";
+import { MotionProvider } from "@/components/landing/motion-provider";
 
-export const metadata: Metadata = { title: "Contact" };
+export const metadata: Metadata = {
+  title: "Contact",
+  description: "Contact Rezerve support by email or phone about a ride, a payment, your account, driving or your fleet.",
+};
 
 export default function Page() {
   return (
-    <>
-      <PageHero title="Contact us" subtitle="Questions about a ride, driving or your fleet? We're here to help." />
-      <Section>
-        <div className="grid gap-10 md:grid-cols-[1fr_1.2fr]">
-          <div className="space-y-4 text-sm">
-            <p className="flex items-center gap-3"><Mail className="size-5 text-brand-ink" />{BRAND.supportEmail}</p>
-            <p className="flex items-center gap-3"><Phone className="size-5 text-brand-ink" />{BRAND.supportPhone}</p>
-          </div>
-          <ContactForm />
-        </div>
-      </Section>
-    </>
+    <MotionProvider>
+      <ContactHero />
+      <ContactMain />
+      <ContactPartners />
+    </MotionProvider>
   );
 }
