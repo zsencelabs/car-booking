@@ -219,13 +219,13 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         id: "register-fleet",
         q: "How do I register my fleet?",
-        a: "Register your company with its business registration, tax documents and commercial insurance. After approval, add vehicles with their registration, insurance and inspection, then invite your drivers.",
+        a: "Register your company with its business registration, tax documents and commercial insurance. After approval, add vehicles with their registration, insurance and inspection, invite your drivers, and connect a Stripe account under Payouts so you can be paid.",
         links: [{ label: "Register your fleet", href: "/providers/register" }],
       },
       {
         id: "driver-pay",
-        q: "How do drivers get paid?",
-        a: "Drivers see the pay for each job before accepting it. Tips are shown separately and 100% go to the driver.",
+        q: "How do drivers and fleets get paid?",
+        a: "Riders pay Rezerve when they book. When a ride is completed, the fleet's 80% of the fare is sent to the Stripe account it connected under Payouts, and Stripe pays it out to the fleet's bank. Drivers see the pay for each job before accepting it, and tips are shown separately.",
         links: [{ label: "How it works", href: "/how-it-works#drivers" }],
       },
     ],

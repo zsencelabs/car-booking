@@ -2,7 +2,7 @@ import "server-only";
 import { api } from "@/lib/api/server";
 import type {
   AdminDriver, AdminProvider, Assignment, AuditEntry, Booking, BookingStatus, Category, Compensation, DriverInvitation, DriverProfile,
-  Invitation, Job, OnboardingDocument, Page, Provider, ProviderDriver, Vehicle,
+  Invitation, Job, OnboardingDocument, Page, Provider, ProviderDriver, ProviderPayouts, Vehicle,
 } from "@/lib/api/types";
 import type { Role, SessionUser } from "@/lib/auth/roles";
 import { DOCUMENTS, type DocumentType } from "@/lib/onboarding/files";
@@ -12,7 +12,7 @@ import type { VehicleCategoryId } from "@/types";
 import { PAPERS_WARN_DAYS, papersDue } from "./papers";
 import { TRUST_FACTS } from "@/lib/mock/content";
 import { toVehicleCategory } from "@/lib/catalog";
-import type { DashboardConfig, DashboardRow, PapersVehicle, RowAction, WorkItem, PaymentSettings } from "./types";
+import type { DashboardConfig, DashboardRow, PanelData, PapersVehicle, RowAction, StripeConnectState, WorkItem, PaymentSettings } from "./types";
 
 // ── Shared helpers ──
 
@@ -289,7 +289,12 @@ export const PROVIDER_NAV: DashboardConfig["nav"] = [
   { id: "assignments", label: "Assignments", short: "Assign", icon: "list" },
   { id: "bookings", label: "Bookings", icon: "calendar", tab: true },
   { id: "company", label: "Company", icon: "building" },
+  { id: "payouts", label: "Payouts", icon: "wallet" },
 ];
+
+const PAYOUT_STATUS: Record<ProviderPayouts["items"][number]["status"], string> = {
+  PENDING: "Waiting for Stripe", IN_TRANSIT: "On its way", PAID: "Paid", FAILED: "Retrying",
+};
 
 async function provider(tz: string): Promise<DashboardConfig> {
   const [company, vehicles, drivers, invitations, assignments, pay, bookings, categories] = await Promise.all([
@@ -302,6 +307,7 @@ async function provider(tz: string): Promise<DashboardConfig> {
     api<Page<Booking>>("/providers/me/bookings", { query: { limit: 100 } }),
     api<Category[]>("/vehicle-categories", { auth: false }),
   ]);
+  const payouts = await api<ProviderPayouts>("/providers/me/payouts").catch(() => null);
   const papers: PapersVehicle[] = vehicles
     .filter((v) => v.status !== "SUSPENDED" && v.status !== "REJECTED")
     .map((v) => ({
@@ -444,7 +450,35 @@ async function provider(tz: string): Promise<DashboardConfig> {
           }],
         }],
       },
+      payouts: payoutsPanel(payouts),
     },
+  };
+}
+
+/** Riders pay Rezerve when they book; the company's 80% goes to its Stripe account when each ride is done. */
+function payoutsPanel(p: ProviderPayouts | null): PanelData {
+  const state: StripeConnectState = !p ? "off" : p.platformFleet ? "platform" : !p.connected ? "off" : p.account;
+  return {
+    title: "Payouts",
+    text: "Riders pay Rezerve when they book. When a ride is completed, your company's 80% of the fare is sent to your Stripe account, and Stripe pays it out to your bank.",
+    stats: [
+      { k: { off: "Not available", platform: "Rezerve fleet", none: "Not connected", incomplete: "Setup unfinished", enabled: "Connected" }[state], v: "Stripe account" },
+      { k: money(p?.owedCents ?? 0), v: "waiting to be sent" },
+      { k: money(p?.paidCents ?? 0), v: "sent to Stripe" },
+    ],
+    forms: [{ type: "stripe-connect", state, owedCents: p?.owedCents ?? 0 }],
+    sections: [{
+      title: "Recent payouts",
+      rows: (p?.items ?? []).map((i) => ({
+        id: i.id,
+        title: i.reference ? `Ride ${i.reference}` : "Ride",
+        meta: i.status === "PAID" && i.paidAt ? `Sent ${day(i.paidAt)}` : i.status === "FAILED" ? "Stripe couldn't send it yet. We'll try again." : `Completed ${day(i.createdAt)}`,
+        value: money(i.amountCents),
+        status: PAYOUT_STATUS[i.status],
+        href: undefined,
+      })),
+      empty: "Payouts appear here as your rides are completed.",
+    }],
   };
 }
 
@@ -462,9 +496,10 @@ async function admin(tz: string): Promise<DashboardConfig> {
     api<Page<AuditEntry>>("/admin/audit-logs", { query: { limit: 50 } }),
     api<Category[]>("/admin/vehicle-categories"),
   ]);
-  const [paymentSettings, siteContent] = await Promise.all([
+  const [paymentSettings, siteContent, payoutTotals] = await Promise.all([
     api<PaymentSettings>("/admin/settings").catch(() => null),
     api<{ trustFacts: string[]; updatedAt: string | null }>("/admin/site-content").catch(() => null),
+    api<{ heldCents: number; paidCents: number }>("/admin/payouts").catch(() => null),
   ]);
 
   const decide = (entity: "drivers" | "providers" | "vehicles", id: string): RowAction[] => [
@@ -520,6 +555,12 @@ async function admin(tz: string): Promise<DashboardConfig> {
           rows: [
             { id: "searching", title: "Rides without a driver", meta: "Still looking for a driver", value: String(byStatus(["SEARCHING"])), status: byStatus(["SEARCHING"]) ? "Review" : undefined },
             { id: "verify", title: "Verification queue", meta: "Drivers, fleets and vehicles", value: String(pendingCount), status: pendingCount ? "Review" : undefined, href: "/dashboard/admin?view=verification" },
+          ],
+        }, {
+          title: "Fleet payouts",
+          rows: [
+            { id: "held", title: "Held for fleets", meta: "Their 80% of completed rides, waiting for the fleet to connect Stripe (or for a retry)", value: money(payoutTotals?.heldCents ?? 0), status: payoutTotals?.heldCents ? "Waiting" : undefined },
+            { id: "paid", title: "Sent to fleets", meta: "Transferred to fleets' Stripe accounts", value: money(payoutTotals?.paidCents ?? 0) },
           ],
         }],
       },

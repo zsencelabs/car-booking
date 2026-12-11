@@ -2,14 +2,14 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, Check, Copy, ImagePlus, Loader2, Minus, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpRight, Check, CircleCheck, Copy, ImagePlus, Landmark, Loader2, Minus, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePaymentSettings, updatePricing, updateTrustFacts, updateCategoryDisplay, uploadCategoryImage, removeCategoryImage, type Result } from "@/lib/dashboards/actions";
-import type { CategoryDisplay, CompanyValues, PanelForm, PapersVehicle, PaymentSettings, PricingCategory } from "@/lib/dashboards/types";
+import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePaymentSettings, updatePricing, updateTrustFacts, updateCategoryDisplay, uploadCategoryImage, removeCategoryImage, stripeLink, refreshPayouts, type Result } from "@/lib/dashboards/actions";
+import type { CategoryDisplay, CompanyValues, PanelForm, PapersVehicle, PaymentSettings, PricingCategory, StripeConnectState } from "@/lib/dashboards/types";
 import { isLocalUrl } from "@/lib/catalog-shared";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -733,6 +733,83 @@ function PricingForm({ categories }: { categories: PricingCategory[] }) {
   return <div className="grid gap-5 lg:grid-cols-2">{categories.map((c) => <PricingCard key={c.id} category={c} />)}</div>;
 }
 
+/**
+ * Connecting the company's Stripe account, where its share of each ride is
+ * sent. Stripe hosts the form; coming back here re-checks the account and
+ * sends anything waiting.
+ */
+function StripeConnectForm({ state, owedCents }: { state: StripeConnectState; owedCents: number }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string>();
+  const handled = useRef(false);
+
+  const open = (kind: "onboard" | "dashboard") => {
+    start(async () => {
+      setError(undefined);
+      const res = await stripeLink(kind);
+      if (!res.ok || !res.data) { setError(res.ok ? "Stripe didn't send a link." : res.error); return; }
+      if (kind === "dashboard") window.open(res.data.url, "_blank", "noopener,noreferrer");
+      else window.location.assign(res.data.url);
+    });
+  };
+
+  // Back from Stripe: `return` re-checks the account; `refresh` means the setup link expired, so get a new one.
+  useEffect(() => {
+    if (handled.current) return;
+    const back = new URLSearchParams(window.location.search).get("stripe");
+    if (!back) return;
+    handled.current = true;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("stripe");
+    window.history.replaceState(null, "", url);
+    if (back === "refresh" && state !== "enabled") { open("onboard"); return; }
+    start(async () => {
+      const res = await refreshPayouts();
+      if (!res.ok) { setError(res.error); return; }
+      router.refresh();
+    });
+    // Runs once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const copy: Record<StripeConnectState, { title: string; text: string; cta?: { label: string; kind: "onboard" | "dashboard" } }> = {
+    off: { title: "Online payouts aren't switched on yet", text: "Once Rezerve turns on card payments, you'll connect a Stripe account here to receive your share of each ride." },
+    platform: { title: "This is Rezerve's own fleet", text: "Fares for its rides stay with Rezerve, so there's nothing to pay out." },
+    none: {
+      title: "Connect Stripe to get paid",
+      text: `Stripe sends your share of each completed ride to your bank. Setup takes a few minutes: business details, a representative and a bank account.${owedCents ? ` ${money(owedCents)} is waiting for you.` : ""}`,
+      cta: { label: "Connect Stripe", kind: "onboard" },
+    },
+    incomplete: {
+      title: "Finish your Stripe setup",
+      text: `Stripe still needs a few details before it can pay you.${owedCents ? ` ${money(owedCents)} will be sent as soon as you're done.` : ""}`,
+      cta: { label: "Continue setup", kind: "onboard" },
+    },
+    enabled: { title: "Stripe is connected", text: "Your share of each ride is sent to Stripe when the ride is completed. See your balance, bank and payout schedule in Stripe.", cta: { label: "Open Stripe dashboard", kind: "dashboard" } },
+  };
+  const c = copy[state];
+  const Icon = state === "enabled" ? CircleCheck : Landmark;
+  return (
+    <section className={card}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <span className={cn("grid size-12 shrink-0 place-items-center rounded-2xl", state === "enabled" ? "bg-primary/20 text-foreground" : "bg-muted")}><Icon className="size-6" /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-semibold tracking-tight">{c.title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{c.text}</p>
+        </div>
+        {c.cta && (
+          <Button type="button" onClick={() => open(c.cta!.kind)} disabled={pending} variant={state === "enabled" ? "outline" : "default"} className="h-11 shrink-0 rounded-full px-5">
+            {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+            {c.cta.label}{!pending && <ArrowUpRight aria-hidden className="size-4" />}
+          </Button>
+        )}
+      </div>
+      <Problem text={error} />
+    </section>
+  );
+}
+
 export function PanelForms({ forms }: { forms: PanelForm[] }) {
   return (
     <div className="space-y-5">
@@ -748,6 +825,7 @@ export function PanelForms({ forms }: { forms: PanelForm[] }) {
           case "trust-facts": return <TrustFactsForm key="trust-facts" facts={f.facts} defaults={f.defaults} usingDefaults={f.usingDefaults} />;
           case "company": return <CompanyForm key="company" values={f.values} status={f.status} />;
           case "papers": return <PapersForm key="papers" vehicles={f.vehicles} />;
+          case "stripe-connect": return <StripeConnectForm key="stripe-connect" state={f.state} owedCents={f.owedCents} />;
           case "license": return <LicenseForm key="license" licenseNumber={f.licenseNumber} licenseState={f.licenseState} licenseExpiresAt={f.licenseExpiresAt} />;
         }
       })}

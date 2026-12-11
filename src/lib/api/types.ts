@@ -278,3 +278,17 @@ export type AuditEntry = {
   createdAt: string;
   actor: { name: string; email: string } | null;
 };
+
+/** The fleet's Stripe Connect payouts (GET /providers/me/payouts). */
+export type ProviderPayouts = {
+  connected: boolean;
+  platformFleet: boolean;
+  account: "none" | "incomplete" | "enabled";
+  owedCents: number;
+  paidCents: number;
+  items: {
+    id: string; reference: string | null; amountCents: number;
+    status: "PENDING" | "IN_TRANSIT" | "PAID" | "FAILED";
+    failureReason: string | null; paidAt: string | null; createdAt: string;
+  }[];
+};

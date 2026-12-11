@@ -319,3 +319,26 @@ export async function removeCategoryImage(categoryId: string): Promise<Result> {
   if (result.ok) updateTag(CATALOG_TAG);
   return result;
 }
+
+// ── Getting paid (Stripe Connect) ──
+
+/** The Stripe page to send the fleet owner to: onboarding, or their Express dashboard. */
+export async function stripeLink(kind: "onboard" | "dashboard"): Promise<Result<{ url: string }>> {
+  const denied = await signedIn("provider");
+  if (denied) return denied;
+  try {
+    const { url } = await api<{ url: string }>(`/providers/me/payouts/${kind === "onboard" ? "onboard" : "dashboard"}`, { method: "POST" });
+    // Only ever send the browser to Stripe.
+    if (!/^https:\/\/([a-z0-9-]+\.)*stripe\.(com|test)\//.test(url)) return { ok: false, error: "Stripe sent back an unexpected link." };
+    return { ok: true, data: { url } };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+/** Re-checks the fleet's Stripe account (after onboarding) and sends anything it's owed. */
+export async function refreshPayouts(): Promise<Result> {
+  const denied = await signedIn("provider");
+  if (denied) return denied;
+  return run(() => api("/providers/me/payouts/refresh", { method: "POST" }), "provider");
+}
