@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
-import { FaqAccordion } from "@/components/common/faq-accordion";
-import { PageHero, Section } from "@/components/common/section";
-import { FAQS } from "@/lib/mock/content";
+import { HelpCenter } from "@/components/help/help-center";
+import { HelpContact } from "@/components/help/help-contact";
+import { MotionProvider } from "@/components/landing/motion-provider";
 
-export const metadata: Metadata = { title: "Help center" };
+export const metadata: Metadata = {
+  title: "Help center",
+  description:
+    "Answers for riders: booking an airport pickup, payments and refunds, finding your driver, receipts, your account and safety. Or talk to our support team.",
+};
 
 export default function Page() {
   return (
-    <>
-      <PageHero title="Help center" subtitle="Answers to common questions about booking, payments, driving and fleets." />
-      <Section><FaqAccordion items={FAQS} /></Section>
-    </>
+    <MotionProvider>
+      <HelpCenter />
+      <HelpContact />
+    </MotionProvider>
   );
 }
