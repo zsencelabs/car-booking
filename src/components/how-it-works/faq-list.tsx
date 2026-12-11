@@ -8,7 +8,7 @@ const PICK = [0, 1, 2, 3, 4, 6];
 
 export function FaqList() {
   return (
-    <section id="faq" className="scroll-mt-32 bg-muted/40 py-16 md:py-24 lg:py-32">
+    <section id="faq" className="scroll-mt-32 bg-muted/40 py-14 sm:py-16 md:py-24 lg:py-32">
       <div className="mx-auto grid max-w-site gap-10 px-4 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
         <div>
           <SectionHead eyebrow="06 — Questions" lines={["Good to know."]} className="mb-0 md:mb-0 lg:grid-cols-1" />

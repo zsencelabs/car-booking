@@ -28,7 +28,7 @@ export default async function Page() {
       <HowHero />
       <SectionNav />
 
-      <section id="riders" className="scroll-mt-32 py-16 md:py-24 lg:py-32">
+      <section id="riders" className="scroll-mt-32 py-14 sm:py-16 md:py-24 lg:py-32">
         <div className="mx-auto max-w-site px-4">
           <SectionHead
             eyebrow="01 — For riders"
@@ -39,7 +39,7 @@ export default async function Page() {
         </div>
       </section>
 
-      <section id="after" className="scroll-mt-32 border-t bg-muted/40 py-16 md:py-24 lg:py-32">
+      <section id="after" className="scroll-mt-32 border-t bg-muted/40 py-14 sm:py-16 md:py-24 lg:py-32">
         <div className="mx-auto max-w-site px-4">
           <SectionHead
             eyebrow="02 — After you book"

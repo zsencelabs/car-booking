@@ -22,7 +22,7 @@ export function JoinSteps({ id, eyebrow, lines, intro, steps, cta, visual, flip,
   muted?: boolean;
 }) {
   return (
-    <section id={id} className={cn("scroll-mt-32 overflow-x-clip py-16 md:py-24 lg:py-32", muted && "bg-muted/40")}>
+    <section id={id} className={cn("scroll-mt-32 overflow-x-clip py-14 sm:py-16 md:py-24 lg:py-32", muted && "bg-muted/40")}>
       <div className="mx-auto max-w-site px-4">
         <SectionHead eyebrow={eyebrow} lines={lines} intro={intro} />
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
@@ -30,7 +30,7 @@ export function JoinSteps({ id, eyebrow, lines, intro, steps, cta, visual, flip,
             <ol className="space-y-0">
               {steps.map((s, i) => (
                 <Reveal key={s.title} delay={i * 0.06}>
-                  <li className={cn("relative flex gap-5", i < steps.length - 1 && "pb-9")}>
+                  <li className={cn("relative flex gap-5", i < steps.length - 1 && "pb-7 sm:pb-9")}>
                     {i < steps.length - 1 && <span aria-hidden className="absolute top-11 bottom-1 left-[19px] w-px bg-border" />}
                     <span className="grid size-10 shrink-0 place-items-center rounded-full border bg-background font-mono text-sm font-semibold">
                       {String(i + 1).padStart(2, "0")}
@@ -65,17 +65,17 @@ export function DriverJobMock() {
       <div aria-hidden className="absolute -inset-6 -z-10 rounded-[3rem] bg-primary/10 blur-3xl" />
       <div className="dark rounded-[2rem] border bg-background p-3 text-foreground shadow-2xl shadow-black/20">
         <div className="overflow-hidden rounded-[1.5rem] border bg-card">
-          <div className="flex items-center gap-3 border-b px-5 py-4">
-            <span className="block rounded-full bg-primary p-[2px]">
+          <div className="flex items-center gap-3 border-b px-4 py-4 sm:px-5">
+            <span className="block shrink-0 rounded-full bg-primary p-[2px]">
               <span className="block rounded-full bg-card p-[2px]">
                 <Image src="/drivers/jordan.jpg" alt="" width={40} height={40} className="block size-10 rounded-full object-cover" />
               </span>
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold">Good evening, Jordan</p>
-              <p className="text-xs text-muted-foreground">Verified · Black Chevrolet Tahoe</p>
+              <p className="truncate text-sm font-semibold"><span className="hidden sm:inline">Good evening, </span>Jordan</p>
+              <p className="truncate text-xs text-muted-foreground"><span className="hidden sm:inline">Verified · Black Chevrolet Tahoe</span><span className="sm:hidden">Black Tahoe</span></p>
             </div>
-            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-[11px] text-primary">
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 font-mono text-[11px] text-primary">
               <span className="size-1.5 rounded-full bg-primary" />Online
             </span>
           </div>

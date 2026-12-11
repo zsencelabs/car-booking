@@ -15,7 +15,7 @@ export function PricingExplainer({ example, classes }: { example: Fare; classes:
   const total = example.baseFare + distance;
 
   return (
-    <section id="pricing" className="dark scroll-mt-32 bg-background py-16 text-foreground md:py-24 lg:py-32">
+    <section id="pricing" className="dark scroll-mt-32 bg-background py-14 sm:py-16 text-foreground md:py-24 lg:py-32">
       <div className="mx-auto max-w-site px-4">
         <SectionHead
           eyebrow="03 — Pricing & payment"
@@ -70,13 +70,13 @@ export function PricingExplainer({ example, classes }: { example: Fare; classes:
             <Reveal delay={0.14} className="rounded-3xl border bg-card p-6 md:p-7">
               <h3 className="flex items-center gap-2 font-semibold"><RotateCcw className="size-4 text-primary" />Cancel &amp; refunds</h3>
               <div className="mt-4 overflow-hidden rounded-xl border text-sm">
-                <div className="grid grid-cols-[1fr_auto] gap-4 border-b px-4 py-3">
-                  <span className="flex items-center gap-2"><CalendarClock className="size-3.5 text-muted-foreground" />Before a driver accepts</span>
-                  <span className="font-medium text-primary">Full refund</span>
+                <div className="grid gap-1 border-b px-4 py-3 sm:grid-cols-[1fr_auto] sm:gap-4">
+                  <span className="flex items-center gap-2"><CalendarClock className="size-3.5 shrink-0 text-muted-foreground" />Before a driver accepts</span>
+                  <span className="pl-5.5 font-medium text-primary sm:pl-0">Full refund</span>
                 </div>
-                <div className="grid grid-cols-[1fr_auto] gap-4 px-4 py-3">
-                  <span className="flex items-center gap-2"><CalendarClock className="size-3.5 text-muted-foreground" />After a driver accepts</span>
-                  <span className="text-right font-medium">Deposit share kept,<br className="sm:hidden" /> rest refunded</span>
+                <div className="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:gap-4">
+                  <span className="flex items-center gap-2"><CalendarClock className="size-3.5 shrink-0 text-muted-foreground" />After a driver accepts</span>
+                  <span className="pl-5.5 font-medium sm:pl-0 sm:text-right">Deposit share kept, rest refunded</span>
                 </div>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">Refunds reach your card in 5–10 business days.</p>
