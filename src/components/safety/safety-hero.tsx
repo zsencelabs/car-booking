@@ -43,9 +43,9 @@ export function SafetyHero() {
               <motion.li
                 key={p.text}
                 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.5 + i * 0.08, ease: EASE }}
-                className="inline-flex items-center gap-2 rounded-full border bg-card/60 px-3.5 py-2 text-sm"
+                className="inline-flex items-center gap-1.5 rounded-full border bg-card/60 px-3 py-1.5 text-xs sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm"
               >
-                <p.icon className="size-4 text-primary" />{p.text}
+                <p.icon className="size-3.5 text-primary sm:size-4" />{p.text}
               </motion.li>
             ))}
           </ul>

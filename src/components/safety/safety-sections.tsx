@@ -33,7 +33,7 @@ export function VerificationColumns() {
           {VERIFICATION_CHECKS.map((g, i) => {
             const look = GROUP_LOOK[g.group];
             return (
-              <Reveal key={g.group} delay={i * 0.08} className="flex flex-col rounded-3xl border bg-card p-6 md:p-7">
+              <Reveal key={g.group} delay={i * 0.08} className="flex flex-col rounded-3xl border bg-card p-5 sm:p-6 md:p-7">
                 <div className="flex items-center gap-3">
                   <span className="grid size-11 place-items-center rounded-2xl bg-primary/15 text-brand-ink"><look.icon className="size-5" /></span>
                   <div>
@@ -41,7 +41,7 @@ export function VerificationColumns() {
                     <p className="text-xs text-muted-foreground">{look.who}</p>
                   </div>
                 </div>
-                <ul className="mt-6 flex-1 space-y-3">
+                <ul className="mt-5 flex-1 space-y-2.5 sm:mt-6 sm:space-y-3">
                   {g.items.map((item) => (
                     <li key={item} className="flex items-center gap-3 text-sm">
                       <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-3" strokeWidth={3} /></span>
@@ -49,7 +49,7 @@ export function VerificationColumns() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-6 flex items-center gap-2 border-t pt-4 text-xs text-muted-foreground">
+                <p className="mt-5 flex items-center gap-2 border-t pt-3 text-xs text-muted-foreground sm:mt-6 sm:pt-4">
                   <FileCheck2 className="size-4 shrink-0 text-brand-ink" />Reviewed by our team before approval
                 </p>
               </Reveal>
@@ -89,20 +89,22 @@ export function ExpiryWatch() {
         <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-center lg:gap-12">
           <ol className="grid gap-3 sm:grid-cols-2">
             {LIFECYCLE.map((s, i) => (
-              <Reveal key={s.title} delay={i * 0.08} className="relative rounded-2xl border bg-card p-5">
-                <div className="flex items-center justify-between">
+              <Reveal key={s.title} delay={i * 0.08} className="relative flex gap-4 rounded-2xl border bg-card p-4 sm:block sm:p-5">
+                <div className="flex shrink-0 items-center justify-between">
                   <span className={cn("grid size-10 place-items-center rounded-xl", TONE[s.tone])}><s.icon className="size-5" /></span>
-                  <span className="font-mono text-xs text-muted-foreground">0{i + 1}</span>
+                  <span className="hidden font-mono text-xs text-muted-foreground sm:inline">0{i + 1}</span>
                 </div>
-                <h3 className="mt-4 font-semibold">{s.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+                <div className="min-w-0">
+                  <h3 className="font-semibold sm:mt-4"><span className="mr-1.5 font-mono text-xs font-normal text-muted-foreground sm:hidden">0{i + 1}</span>{s.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+                </div>
               </Reveal>
             ))}
           </ol>
 
           {/* What a fleet sees in its dashboard. */}
           <Reveal delay={0.2} className="relative min-w-0">
-            <div aria-hidden className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-primary/10 blur-3xl" />
+            <div aria-hidden className="absolute -inset-3 -z-10 rounded-[2.5rem] bg-primary/10 blur-2xl sm:-inset-6 sm:blur-3xl" />
             <div className="overflow-hidden rounded-3xl border bg-card shadow-xl" role="img" aria-label="Example: a fleet's document alerts">
               <div className="flex items-center justify-between border-b px-5 py-4">
                 <div>
@@ -231,8 +233,10 @@ export function SafetyHelp() {
           </Reveal>
 
           <Reveal delay={0.08} className="rounded-3xl border bg-card p-6 md:p-8">
-            <span className="grid size-11 place-items-center rounded-2xl bg-primary/15 text-brand-ink"><LifeBuoy className="size-5" /></span>
-            <h3 className="mt-5 text-2xl font-semibold tracking-tight">Report a problem</h3>
+            <div className="flex items-center gap-3 sm:block">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary/15 text-brand-ink sm:size-11"><LifeBuoy className="size-5" /></span>
+              <h3 className="text-xl font-semibold tracking-tight sm:mt-5 sm:text-2xl">Report a problem</h3>
+            </div>
             <p className="mt-2 text-muted-foreground">
               Something didn&apos;t feel right with a driver, a vehicle or a ride? Tell us what happened, with your ride reference if you have it, and our team will follow up.
             </p>
@@ -246,9 +250,9 @@ export function SafetyHelp() {
                 <span className="min-w-0"><span className="block text-xs text-muted-foreground">Phone</span><span className="block truncate text-sm font-medium">{BRAND.supportPhone}</span></span>
               </a>
             </div>
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              <Link href="/contact" className="inline-flex items-center gap-1.5 font-medium text-brand-ink hover:underline">Contact support<ArrowRight className="size-4" /></Link>
-              <Link href="/help" className="inline-flex items-center gap-1.5 font-medium text-brand-ink hover:underline">Help center<ArrowRight className="size-4" /></Link>
+            <div className="mt-6 flex flex-wrap gap-2 text-sm sm:gap-x-6 sm:gap-y-2">
+              <Link href="/contact" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-medium text-brand-ink hover:underline sm:min-h-0 sm:rounded-none sm:border-0 sm:px-0">Contact support<ArrowRight className="size-4" /></Link>
+              <Link href="/help" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-medium text-brand-ink hover:underline sm:min-h-0 sm:rounded-none sm:border-0 sm:px-0">Help center<ArrowRight className="size-4" /></Link>
             </div>
           </Reveal>
         </div>
