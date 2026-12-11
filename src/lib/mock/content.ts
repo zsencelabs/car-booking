@@ -11,7 +11,7 @@ export const SAFETY_FEATURES = [
   { icon: ShieldCheck, title: "Verified drivers", text: "Identity, license, driving record and background checks before any ride." },
   { icon: CarFront, title: "Approved vehicles", text: "Registration, insurance and inspection documents are tracked and monitored for expiry." },
   { icon: MapPin, title: "See details first", text: "Driver and vehicle information is visible to you before your pickup." },
-  { icon: Star, title: "Emergency & reporting", text: "Support is reachable during rides, and any safety issue becomes a trackable case." },
+  { icon: Star, title: "Emergency & reporting", text: "Support is a message away during your ride, and every issue is followed up by our team." },
 ] as const;
 
 /** Sample placeholder quotes — replace with real customer, driver and provider reviews before launch. */
