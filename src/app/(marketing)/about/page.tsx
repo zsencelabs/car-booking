@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
-import { PageHero, Section } from "@/components/common/section";
-import { BRAND } from "@/lib/config";
+import { AboutHero } from "@/components/about/about-hero";
+import { AboutCta, Coverage, JoinUs, Mission, Model, Principles } from "@/components/about/about-sections";
+import { MotionProvider } from "@/components/landing/motion-provider";
 
-export const metadata: Metadata = { title: "About us" };
+export const metadata: Metadata = {
+  title: "About us",
+  description:
+    "Rezerve connects travellers landing in Southern California with verified drivers, car owners, fleet companies and our own fleet, with upfront prices on every ride.",
+};
 
 export default function Page() {
   return (
-    <>
-      <PageHero title={`About ${BRAND.name}`} subtitle="A marketplace connecting customers with independent drivers, car owners and professional fleets." />
-      <Section>
-        <div className="grid max-w-4xl gap-6 text-muted-foreground md:grid-cols-2">
-          <p>We operate both as a marketplace for independent transportation providers and as a provider with our own fleet and drivers, so there is always a verified option for every booking.</p>
-          <p>Every provider, driver and vehicle goes through verification before it can take rides, and compliance is monitored continuously, including document expiry.</p>
-        </div>
-      </Section>
-    </>
+    <MotionProvider>
+      <AboutHero />
+      <Mission />
+      <Model />
+      <Principles />
+      <Coverage />
+      <JoinUs />
+      <AboutCta />
+    </MotionProvider>
   );
 }
