@@ -2,33 +2,24 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  ArrowLeft, BarChart3, BriefcaseBusiness, Building2, CalendarDays, CarFront, Clock3, CreditCard, FileText, LayoutDashboard, LifeBuoy, ListChecks,
-  LogOut, Mail, MapPin, Menu, Plus, ReceiptText, ScrollText, ShieldCheck, Users, Wallet, type LucideIcon,
-  Type,
-} from "lucide-react";
+import { ArrowLeft, Clock3, LifeBuoy, LogOut, MapPin } from "lucide-react";
 import { EASE } from "@/components/landing/reveal";
 import { MotionProvider } from "@/components/landing/motion-provider";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { logout } from "@/lib/auth/actions";
 import type { SessionUser } from "@/lib/auth/roles";
 import { BRAND } from "@/lib/config";
-import type { DashboardConfig, IconName } from "@/lib/dashboards/types";
+import type { DashboardConfig } from "@/lib/dashboards/types";
 import { cn } from "@/lib/utils";
+import { BottomNav } from "./bottom-nav";
+import { ICONS } from "./icons";
 import { PanelView } from "./panel-view";
 import { WorkspaceView } from "./workspace-view";
 
-const ICONS: Record<IconName, LucideIcon> = {
-  car: CarFront, calendar: CalendarDays, card: CreditCard, receipt: ReceiptText, briefcase: BriefcaseBusiness, list: ListChecks,
-  wallet: Wallet, file: FileText, clock: Clock3, users: Users, chart: BarChart3, shield: ShieldCheck, scroll: ScrollText, overview: LayoutDashboard,
-  plus: Plus, mail: Mail, building: Building2, text: Type,
-};
 
 const subscribeClock = (tick: () => void) => {
   const timer = setInterval(tick, 15000);
@@ -76,13 +67,17 @@ function Rail({ nav, view, onSelect, layoutId }: { nav: DashboardConfig["nav"]; 
 
 type Nav = DashboardConfig["nav"];
 
-/** The dashboard's header, side rail (a sheet on small screens) and main area. */
+/** The dashboard's header, side rail (desktop) or bottom bar (phones and tablets), and main area. */
 export function DashboardFrame({ user, nav, view, onSelect, children }: {
   user: SessionUser; nav: Nav; view: string; onSelect: (id: string) => void; children: React.ReactNode;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const main = useRef<HTMLElement>(null);
   const select = (id: string) => {
-    setMenuOpen(false);
+    if (id === view) {
+      // Tapping the current tab again takes you back to the top of it.
+      main.current?.querySelectorAll<HTMLElement>("*").forEach((el) => { if (el.scrollTop > 0) el.scrollTo({ top: 0, behavior: "smooth" }); });
+      return;
+    }
     onSelect(id);
   };
 
@@ -93,17 +88,6 @@ export function DashboardFrame({ user, nav, view, onSelect, children }: {
           initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }}
           className="flex h-16 shrink-0 items-center gap-3 border-b px-3 md:px-5"
         >
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="Open dashboard menu" className="size-10 rounded-full lg:hidden" />}>
-              <Menu className="size-5" />
-            </SheetTrigger>
-            <SheetContent side="left" className="w-64 gap-0 p-0">
-              <SheetTitle className="px-5 pb-1 pt-5">{user.label}</SheetTitle>
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                <Rail nav={nav} view={view} onSelect={select} layoutId="rail-active-mobile" />
-              </div>
-            </SheetContent>
-          </Sheet>
           <div className="min-w-0 lg:w-44"><Logo /></div>
           <div className="hidden items-center gap-5 text-[13px] text-muted-foreground md:flex">
             <LiveClock />
@@ -117,8 +101,9 @@ export function DashboardFrame({ user, nav, view, onSelect, children }: {
 
         <div className="flex min-h-0 flex-1">
           <aside className="hidden w-52 shrink-0 border-r lg:block"><Rail nav={nav} view={view} onSelect={select} layoutId="rail-active" /></aside>
-          <main className="flex min-w-0 flex-1 flex-col bg-muted/50">{children}</main>
+          <main ref={main} className="flex min-w-0 flex-1 flex-col bg-muted/50">{children}</main>
         </div>
+        <BottomNav user={user} nav={nav} view={view} onSelect={select} />
       </div>
     </MotionProvider>
   );

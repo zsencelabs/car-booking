@@ -122,7 +122,11 @@ export type WorkspaceData = {
 };
 
 export type DashboardConfig = {
-  nav: { id: string; label: string; icon: IconName }[];
+  /**
+   * `short` is the label on the phone bottom bar, where space is tight. With
+   * more views than fit there, those marked `tab` get the bar; the rest go under More.
+   */
+  nav: { id: string; label: string; icon: IconName; short?: string; tab?: boolean }[];
   workspace: WorkspaceData;
   panels: Record<string, PanelData>;
 };

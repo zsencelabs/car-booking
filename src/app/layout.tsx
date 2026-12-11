@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { TimeZoneCookie } from "@/components/common/time-zone-cookie";
@@ -8,6 +8,9 @@ import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+
+/** `cover` lets the dashboard bottom bar sit above the iPhone home indicator via safe-area insets. */
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — Car booking marketplace`, template: `%s | ${BRAND.name}` },

@@ -198,7 +198,7 @@ async function driver(tz: string): Promise<DashboardConfig> {
 
   return {
     nav: [
-      { id: "jobs", label: "Available jobs", icon: "briefcase" },
+      { id: "jobs", label: "Available jobs", short: "Jobs", icon: "briefcase" },
       { id: "mine", label: "My jobs", icon: "list" },
       { id: "profile", label: "Profile", icon: "file" },
       { id: "fleets", label: "Fleets", icon: "building" },
@@ -282,12 +282,12 @@ function providerNotice(p: Provider) {
 
 /** The fleet owner's dashboard menu; also used by pages outside the tabs, like a car's details. */
 export const PROVIDER_NAV: DashboardConfig["nav"] = [
-  { id: "fleet", label: "Fleet", icon: "car" },
-  { id: "add-vehicle", label: "Add vehicle", icon: "plus" },
-  { id: "papers", label: "Papers", icon: "file" },
-  { id: "drivers", label: "Drivers", icon: "users" },
-  { id: "assignments", label: "Assignments", icon: "list" },
-  { id: "bookings", label: "Bookings", icon: "calendar" },
+  { id: "fleet", label: "Fleet", icon: "car", tab: true },
+  { id: "add-vehicle", label: "Add vehicle", short: "Add", icon: "plus" },
+  { id: "papers", label: "Papers", icon: "file", tab: true },
+  { id: "drivers", label: "Drivers", icon: "users", tab: true },
+  { id: "assignments", label: "Assignments", short: "Assign", icon: "list" },
+  { id: "bookings", label: "Bookings", icon: "calendar", tab: true },
   { id: "company", label: "Company", icon: "building" },
 ];
 
@@ -496,12 +496,12 @@ async function admin(tz: string): Promise<DashboardConfig> {
 
   return {
     nav: [
-      { id: "queue", label: "Bookings", icon: "list" },
-      { id: "overview", label: "Overview", icon: "overview" },
-      { id: "verification", label: "Verification", icon: "shield" },
-      { id: "people", label: "Drivers & fleets", icon: "users" },
+      { id: "queue", label: "Bookings", icon: "list", tab: true },
+      { id: "overview", label: "Overview", icon: "overview", tab: true },
+      { id: "verification", label: "Verification", short: "Verify", icon: "shield", tab: true },
+      { id: "people", label: "Drivers & fleets", short: "People", icon: "users", tab: true },
       { id: "vehicles", label: "Vehicles", icon: "car" },
-      { id: "pricing", label: "Vehicle classes", icon: "car" },
+      { id: "pricing", label: "Vehicle classes", short: "Classes", icon: "car" },
       { id: "site", label: "Site content", icon: "text" },
       { id: "audit", label: "Audit log", icon: "scroll" },
     ],
