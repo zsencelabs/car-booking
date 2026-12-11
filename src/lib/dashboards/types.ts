@@ -47,6 +47,8 @@ export type CompanyValues = {
   displayName: string; legalName: string; ein: string; addressLine: string; city: string; state: string; postalCode: string; phone: string;
 };
 
+export type PayoutRole = "provider" | "driver";
+
 export type StripeConnectState = "off" | "platform" | "none" | "incomplete" | "enabled";
 
 /** Forms a panel can show. */
@@ -54,12 +56,13 @@ export type PanelForm =
   | { type: "invite" }
   | { type: "invite-code" }
   | { type: "assign"; vehicles: { id: string; label: string }[]; drivers: { id: string; label: string }[] }
-  | { type: "compensation"; percent: number | null }
+  /** `online`: drivers are paid through Stripe; null when payouts couldn't be loaded. */
+  | { type: "compensation"; percent: number | null; online: boolean | null }
   | { type: "license"; licenseNumber: string; licenseState: string; licenseExpiresAt: string }
   | { type: "papers"; vehicles: PapersVehicle[] }
   | { type: "company"; values: CompanyValues; status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED" }
   /** Connect the fleet's Stripe account. `off`: the platform has no Stripe keys; `platform`: our own fleet, never paid out. */
-  | { type: "stripe-connect"; state: StripeConnectState; owedCents: number }
+  | { type: "stripe-connect"; role: PayoutRole; state: StripeConnectState; owedCents: number }
   | { type: "vehicle"; categories: { id: string; name: string; passengers: number }[] }
   | { type: "pricing"; categories: PricingCategory[] }
   | { type: "payments"; settings: PaymentSettings }

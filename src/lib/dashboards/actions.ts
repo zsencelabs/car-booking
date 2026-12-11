@@ -8,7 +8,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import type { Role } from "@/lib/auth/roles";
 import { SITE_CONTENT_TAG } from "@/lib/site-content-tag";
 import { CATALOG_TAG } from "@/lib/catalog-shared";
-import type { Op } from "./types";
+import type { Op, PayoutRole } from "./types";
 
 export type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string; fields?: Record<string, string> };
 
@@ -322,12 +322,15 @@ export async function removeCategoryImage(categoryId: string): Promise<Result> {
 
 // ── Getting paid (Stripe Connect) ──
 
-/** The Stripe page to send the fleet owner to: onboarding, or their Express dashboard. */
-export async function stripeLink(kind: "onboard" | "dashboard"): Promise<Result<{ url: string }>> {
-  const denied = await signedIn("provider");
+const payoutsPath = (role: PayoutRole) => (role === "provider" ? "/providers/me/payouts" : "/drivers/me/payouts");
+
+/** The Stripe page to send a fleet owner or driver to: onboarding, or their Express dashboard. */
+export async function stripeLink(role: PayoutRole, kind: "onboard" | "dashboard"): Promise<Result<{ url: string }>> {
+  if (role !== "provider" && role !== "driver") return { ok: false, error: "That action isn't available." };
+  const denied = await signedIn(role);
   if (denied) return denied;
   try {
-    const { url } = await api<{ url: string }>(`/providers/me/payouts/${kind === "onboard" ? "onboard" : "dashboard"}`, { method: "POST" });
+    const { url } = await api<{ url: string }>(`${payoutsPath(role)}/${kind === "onboard" ? "onboard" : "dashboard"}`, { method: "POST" });
     // Only ever send the browser to Stripe.
     if (!/^https:\/\/([a-z0-9-]+\.)*stripe\.(com|test)\//.test(url)) return { ok: false, error: "Stripe sent back an unexpected link." };
     return { ok: true, data: { url } };
@@ -336,9 +339,17 @@ export async function stripeLink(kind: "onboard" | "dashboard"): Promise<Result<
   }
 }
 
-/** Re-checks the fleet's Stripe account (after onboarding) and sends anything it's owed. */
-export async function refreshPayouts(): Promise<Result> {
+/** Re-checks the Stripe account (after onboarding) and sends anything owed. */
+export async function refreshPayouts(role: PayoutRole): Promise<Result> {
+  if (role !== "provider" && role !== "driver") return { ok: false, error: "That action isn't available." };
+  const denied = await signedIn(role);
+  if (denied) return denied;
+  return run(() => api(`${payoutsPath(role)}/refresh`, { method: "POST" }), role);
+}
+
+/** Whether the fleet pays drivers their share through Stripe, or pays them itself. */
+export async function setDriverPayOnline(on: boolean): Promise<Result> {
   const denied = await signedIn("provider");
   if (denied) return denied;
-  return run(() => api("/providers/me/payouts/refresh", { method: "POST" }), "provider");
+  return run(() => api("/providers/me/payouts/settings", { method: "PATCH", body: { payDriversOnline: on === true } }), "provider");
 }

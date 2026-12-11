@@ -165,6 +165,8 @@ export type Job = {
   durationMinutes: number;
   category: { name: string };
   estimatedPayCents: number | null;
+  /** The pay arrives through Stripe; false means the fleet pays it itself. */
+  paidOnline?: boolean;
   provider: { id: string; name: string };
 };
 
@@ -279,15 +281,20 @@ export type AuditEntry = {
   actor: { name: string; email: string } | null;
 };
 
-/** The fleet's Stripe Connect payouts (GET /providers/me/payouts). */
-export type ProviderPayouts = {
+/** Stripe Connect payouts, for a fleet (GET /providers/me/payouts) or a driver (GET /drivers/me/payouts). */
+export type Payouts = {
   connected: boolean;
   platformFleet: boolean;
+  /** Fleets: drivers get their share through Stripe (false: the fleet pays them itself). */
+  payDriversOnline: boolean;
   account: "none" | "incomplete" | "enabled";
   owedCents: number;
   paidCents: number;
   items: {
     id: string; reference: string | null; amountCents: number;
+    kind: "ride" | "tip";
+    /** In a fleet's list: the driver paid, or null for the fleet's own payout. */
+    driverName: string | null;
     status: "PENDING" | "IN_TRANSIT" | "PAID" | "FAILED";
     failureReason: string | null; paidAt: string | null; createdAt: string;
   }[];

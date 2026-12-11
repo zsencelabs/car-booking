@@ -225,7 +225,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         id: "driver-pay",
         q: "How do drivers and fleets get paid?",
-        a: "Riders pay Rezerve when they book. When a ride is completed, the fleet's 80% of the fare is sent to the Stripe account it connected under Payouts, and Stripe pays it out to the fleet's bank. Drivers see the pay for each job before accepting it, and tips are shown separately.",
+        a: "Riders pay Rezerve when they book. When a ride is completed, Rezerve keeps 20% and the fleet's 80% is split: the driver's percentage, set by the fleet, goes to the driver's Stripe account and the rest to the fleet's. A fleet can instead pay its drivers itself, for example in cash. Drivers see their pay on each job before accepting it. Tips always go 100% to the driver's Stripe account; the fleet and Rezerve take none of them. Drivers and fleets connect Stripe under Payouts in their dashboard.",
         links: [{ label: "How it works", href: "/how-it-works#drivers" }],
       },
     ],

@@ -8,8 +8,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePaymentSettings, updatePricing, updateTrustFacts, updateCategoryDisplay, uploadCategoryImage, removeCategoryImage, stripeLink, refreshPayouts, type Result } from "@/lib/dashboards/actions";
-import type { CategoryDisplay, CompanyValues, PanelForm, PapersVehicle, PaymentSettings, PricingCategory, StripeConnectState } from "@/lib/dashboards/types";
+import { acceptInvitation, addVehicle, assignVehicle, inviteDriver, renewPapers, updateCompany, updateVehicle, setDriverPay, updateLicense, updatePaymentSettings, updatePricing, updateTrustFacts, updateCategoryDisplay, uploadCategoryImage, removeCategoryImage, stripeLink, refreshPayouts, setDriverPayOnline, type Result } from "@/lib/dashboards/actions";
+import type { CategoryDisplay, CompanyValues, PanelForm, PapersVehicle, PaymentSettings, PayoutRole, PricingCategory, StripeConnectState } from "@/lib/dashboards/types";
 import { isLocalUrl } from "@/lib/catalog-shared";
 import { money } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -136,14 +136,40 @@ function AssignForm({ vehicles, drivers }: { vehicles: { id: string; label: stri
   );
 }
 
-function CompensationForm({ percent }: { percent: number | null }) {
+function CompensationForm({ percent, online }: { percent: number | null; online: boolean | null }) {
   const { pending, error, submit } = useSubmit();
   const [value, setValue] = useState(percent === null ? "" : String(percent));
+  // Shows the new choice while it saves; falls back to the saved one if saving fails.
+  const [want, setWant] = useState<boolean | null>(null);
+  const paying = pending && want !== null ? want : (online ?? true);
+  const toggle = () => {
+    const next = !paying;
+    setWant(next);
+    submit(() => setDriverPayOnline(next), next ? "Drivers will be paid through Stripe" : "You'll pay drivers yourself");
+  };
   return (
     <section className={card}>
-      <h2 className="text-[15px] font-semibold tracking-tight">Default driver pay</h2>
-      <p className="mt-1 text-sm text-muted-foreground">The share of your company&apos;s part of each fare (80% of the fare, before fees) that goes to the driver. Drivers see it as estimated pay on each job.</p>
-      <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); submit(() => setDriverPay(Number(value)), "Driver pay updated"); }}>
+      <h2 className="text-[15px] font-semibold tracking-tight">Driver pay</h2>
+      <p className="mt-1 text-sm text-muted-foreground">The share of your company&apos;s part of each fare (80% of the fare, after Rezerve&apos;s 20%) that goes to the driver. Drivers see it as estimated pay on each job. Tips always go straight to the driver.</p>
+      {online !== null && (
+        <label className="mt-4 flex cursor-pointer items-start gap-3">
+          <button
+            type="button" role="switch" aria-checked={paying} onClick={toggle} disabled={pending}
+            className={cn("relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60", paying ? "bg-primary" : "bg-muted-foreground/30")}
+          >
+            <span className={cn("absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform", paying && "translate-x-5")} />
+          </button>
+          <span className="text-sm">
+            <span className="font-medium">Pay drivers through Rezerve</span>
+            <span className="block text-muted-foreground">
+              {paying
+                ? `When a ride is completed, ${value ? `${value}%` : "the driver's percentage"} of your share goes to the driver's Stripe account and the rest to yours.`
+                : "Off: your full share comes to you, and you pay drivers yourself (for example in cash)."}
+            </span>
+          </span>
+        </label>
+      )}
+      <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setWant(null); submit(() => setDriverPay(Number(value)), "Driver pay updated"); }}>
         <div className="space-y-1.5">
           <Label htmlFor="pay-percent">Percent</Label>
           <div className="flex items-center gap-2">
@@ -738,7 +764,7 @@ function PricingForm({ categories }: { categories: PricingCategory[] }) {
  * sent. Stripe hosts the form; coming back here re-checks the account and
  * sends anything waiting.
  */
-function StripeConnectForm({ state, owedCents }: { state: StripeConnectState; owedCents: number }) {
+function StripeConnectForm({ role, state, owedCents }: { role: PayoutRole; state: StripeConnectState; owedCents: number }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string>();
@@ -747,7 +773,7 @@ function StripeConnectForm({ state, owedCents }: { state: StripeConnectState; ow
   const open = (kind: "onboard" | "dashboard") => {
     start(async () => {
       setError(undefined);
-      const res = await stripeLink(kind);
+      const res = await stripeLink(role, kind);
       if (!res.ok || !res.data) { setError(res.ok ? "Stripe didn't send a link." : res.error); return; }
       if (kind === "dashboard") window.open(res.data.url, "_blank", "noopener,noreferrer");
       else window.location.assign(res.data.url);
@@ -765,7 +791,7 @@ function StripeConnectForm({ state, owedCents }: { state: StripeConnectState; ow
     window.history.replaceState(null, "", url);
     if (back === "refresh" && state !== "enabled") { open("onboard"); return; }
     start(async () => {
-      const res = await refreshPayouts();
+      const res = await refreshPayouts(role);
       if (!res.ok) { setError(res.error); return; }
       router.refresh();
     });
@@ -774,11 +800,11 @@ function StripeConnectForm({ state, owedCents }: { state: StripeConnectState; ow
   }, []);
 
   const copy: Record<StripeConnectState, { title: string; text: string; cta?: { label: string; kind: "onboard" | "dashboard" } }> = {
-    off: { title: "Online payouts aren't switched on yet", text: "Once Rezerve turns on card payments, you'll connect a Stripe account here to receive your share of each ride." },
+    off: { title: "Online payouts aren't switched on yet", text: `Once Rezerve turns on card payments, you'll connect a Stripe account here to receive ${role === "driver" ? "your ride pay and tips" : "your share of each ride"}.` },
     platform: { title: "This is Rezerve's own fleet", text: "Fares for its rides stay with Rezerve, so there's nothing to pay out." },
     none: {
       title: "Connect Stripe to get paid",
-      text: `Stripe sends your share of each completed ride to your bank. Setup takes a few minutes: business details, a representative and a bank account.${owedCents ? ` ${money(owedCents)} is waiting for you.` : ""}`,
+      text: `${role === "driver" ? "Stripe sends your ride pay and tips to your bank. Setup takes a few minutes: your details and a bank account." : "Stripe sends your share of each completed ride to your bank. Setup takes a few minutes: business details, a representative and a bank account."}${owedCents ? ` ${money(owedCents)} is waiting for you.` : ""}`,
       cta: { label: "Connect Stripe", kind: "onboard" },
     },
     incomplete: {
@@ -786,7 +812,7 @@ function StripeConnectForm({ state, owedCents }: { state: StripeConnectState; ow
       text: `Stripe still needs a few details before it can pay you.${owedCents ? ` ${money(owedCents)} will be sent as soon as you're done.` : ""}`,
       cta: { label: "Continue setup", kind: "onboard" },
     },
-    enabled: { title: "Stripe is connected", text: "Your share of each ride is sent to Stripe when the ride is completed. See your balance, bank and payout schedule in Stripe.", cta: { label: "Open Stripe dashboard", kind: "dashboard" } },
+    enabled: { title: "Stripe is connected", text: `${role === "driver" ? "Your pay is sent to Stripe when each ride is completed, and tips as soon as riders give them." : "Your share of each ride is sent to Stripe when the ride is completed."} See your balance, bank and payout schedule in Stripe.`, cta: { label: "Open Stripe dashboard", kind: "dashboard" } },
   };
   const c = copy[state];
   const Icon = state === "enabled" ? CircleCheck : Landmark;
@@ -818,14 +844,14 @@ export function PanelForms({ forms }: { forms: PanelForm[] }) {
           case "invite": return <InviteForm key="invite" />;
           case "invite-code": return <InviteCodeForm key="invite-code" />;
           case "assign": return <AssignForm key="assign" vehicles={f.vehicles} drivers={f.drivers} />;
-          case "compensation": return <CompensationForm key="compensation" percent={f.percent} />;
+          case "compensation": return <CompensationForm key="compensation" percent={f.percent} online={f.online} />;
           case "vehicle": return <VehicleForm key="vehicle" categories={f.categories} />;
           case "pricing": return <PricingForm key="pricing" categories={f.categories} />;
           case "payments": return <PaymentsForm key="payments" settings={f.settings} />;
           case "trust-facts": return <TrustFactsForm key="trust-facts" facts={f.facts} defaults={f.defaults} usingDefaults={f.usingDefaults} />;
           case "company": return <CompanyForm key="company" values={f.values} status={f.status} />;
           case "papers": return <PapersForm key="papers" vehicles={f.vehicles} />;
-          case "stripe-connect": return <StripeConnectForm key="stripe-connect" state={f.state} owedCents={f.owedCents} />;
+          case "stripe-connect": return <StripeConnectForm key="stripe-connect" role={f.role} state={f.state} owedCents={f.owedCents} />;
           case "license": return <LicenseForm key="license" licenseNumber={f.licenseNumber} licenseState={f.licenseState} licenseExpiresAt={f.licenseExpiresAt} />;
         }
       })}

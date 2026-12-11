@@ -2,7 +2,7 @@ import "server-only";
 import { api } from "@/lib/api/server";
 import type {
   AdminDriver, AdminProvider, Assignment, AuditEntry, Booking, BookingStatus, Category, Compensation, DriverInvitation, DriverProfile,
-  Invitation, Job, OnboardingDocument, Page, Provider, ProviderDriver, ProviderPayouts, Vehicle,
+  Invitation, Job, OnboardingDocument, Page, Provider, Payouts, ProviderDriver, Vehicle,
 } from "@/lib/api/types";
 import type { Role, SessionUser } from "@/lib/auth/roles";
 import { DOCUMENTS, type DocumentType } from "@/lib/onboarding/files";
@@ -12,7 +12,7 @@ import type { VehicleCategoryId } from "@/types";
 import { PAPERS_WARN_DAYS, papersDue } from "./papers";
 import { TRUST_FACTS } from "@/lib/mock/content";
 import { toVehicleCategory } from "@/lib/catalog";
-import type { DashboardConfig, DashboardRow, PanelData, PapersVehicle, RowAction, StripeConnectState, WorkItem, PaymentSettings } from "./types";
+import type { DashboardConfig, DashboardRow, PanelData, PapersVehicle, PayoutRole, RowAction, StripeConnectState, WorkItem, PaymentSettings } from "./types";
 
 // ── Shared helpers ──
 
@@ -150,6 +150,7 @@ async function driver(tz: string): Promise<DashboardConfig> {
     api<DriverProfile>("/drivers/me"),
     api<DriverInvitation[]>("/drivers/me/invitations"),
   ]);
+  const payouts = await api<Payouts>("/drivers/me/payouts").catch(() => null);
   // The API names exactly what stops this driver seeing jobs; fall back to the profile check.
   const blockers = board.blockers ?? [];
   const notice = blockers.length ? `You can't see jobs yet. ${blockers.join(" ")}` : driverNotice(profile);
@@ -165,7 +166,7 @@ async function driver(tz: string): Promise<DashboardConfig> {
     price: (j.estimatedPayCents ?? 0) / 100,
     unit: j.estimatedPayCents === null ? "pay not set" : "est. pay",
     distance: j.distanceKm,
-    meta: `${j.distanceKm} km${j.tripType === "ROUND_TRIP" ? " each way" : ""} · ${plural(j.passengers, "rider")}`,
+    meta: `${j.distanceKm} km${j.tripType === "ROUND_TRIP" ? " each way" : ""} · ${plural(j.passengers, "rider")}${j.estimatedPayCents === null ? "" : j.paidOnline === false ? " · Pay from your fleet" : " · Pay to your Stripe"}`,
     status: "New",
     facets: { "Ride type": j.timing === "IMMEDIATE" ? "Now" : j.tripType === "ROUND_TRIP" ? "Round trip" : "Scheduled", Class: j.category.name, Company: j.provider.name },
     action: { label: "Accept", done: "Accepted", op: { kind: "job.accept", id: j.id } },
@@ -202,6 +203,7 @@ async function driver(tz: string): Promise<DashboardConfig> {
       { id: "mine", label: "My jobs", icon: "list" },
       { id: "profile", label: "Profile", icon: "file" },
       { id: "fleets", label: "Fleets", icon: "building" },
+      { id: "payouts", label: "Payouts", icon: "wallet" },
     ],
     workspace: {
       // The empty state already lists the blockers, so the notice would repeat them.
@@ -267,6 +269,7 @@ async function driver(tz: string): Promise<DashboardConfig> {
           { title: "Invitations", rows: invitations.map((i) => ({ id: i.id, title: i.provider.displayName, meta: `Expires ${when(i.expiresAt, tz)}. Ask them for the code.`, status: "Pending" })), empty: "No pending invitations for your email." },
         ],
       },
+      payouts: payoutsPanel(payouts, "driver"),
     },
   };
 }
@@ -292,7 +295,7 @@ export const PROVIDER_NAV: DashboardConfig["nav"] = [
   { id: "payouts", label: "Payouts", icon: "wallet" },
 ];
 
-const PAYOUT_STATUS: Record<ProviderPayouts["items"][number]["status"], string> = {
+const PAYOUT_STATUS: Record<Payouts["items"][number]["status"], string> = {
   PENDING: "Waiting for Stripe", IN_TRANSIT: "On its way", PAID: "Paid", FAILED: "Retrying",
 };
 
@@ -307,7 +310,7 @@ async function provider(tz: string): Promise<DashboardConfig> {
     api<Page<Booking>>("/providers/me/bookings", { query: { limit: 100 } }),
     api<Category[]>("/vehicle-categories", { auth: false }),
   ]);
-  const payouts = await api<ProviderPayouts>("/providers/me/payouts").catch(() => null);
+  const payouts = await api<Payouts>("/providers/me/payouts").catch(() => null);
   const papers: PapersVehicle[] = vehicles
     .filter((v) => v.status !== "SUSPENDED" && v.status !== "REJECTED")
     .map((v) => ({
@@ -430,7 +433,7 @@ async function provider(tz: string): Promise<DashboardConfig> {
       },
       company: {
         title: company.displayName, text: "Your company profile and driver pay.", notice,
-        stats: [{ k: VERIFICATION[company.verificationStatus], v: "verification" }, { k: percent === null ? "Not set" : `${percent}%`, v: "default driver pay" }, { k: String(vehicles.length), v: "vehicles" }],
+        stats: [{ k: VERIFICATION[company.verificationStatus], v: "verification" }, { k: percent === null ? "Not set" : `${percent}%`, v: payouts?.payDriversOnline === false ? "driver pay (you pay drivers)" : "default driver pay" }, { k: String(vehicles.length), v: "vehicles" }],
         forms: [
           {
             type: "company", status: company.verificationStatus,
@@ -439,7 +442,7 @@ async function provider(tz: string): Promise<DashboardConfig> {
               city: company.city ?? "", state: company.state ?? "", postalCode: company.postalCode ?? "", phone: company.phone ?? "",
             },
           },
-          { type: "compensation", percent },
+          { type: "compensation", percent, online: payouts && !payouts.platformFleet ? payouts.payDriversOnline : null },
         ],
         sections: [{
           title: "Vehicle registration and insurance",
@@ -450,34 +453,46 @@ async function provider(tz: string): Promise<DashboardConfig> {
           }],
         }],
       },
-      payouts: payoutsPanel(payouts),
+      payouts: payoutsPanel(payouts, "provider"),
     },
   };
 }
 
-/** Riders pay Rezerve when they book; the company's 80% goes to its Stripe account when each ride is done. */
-function payoutsPanel(p: ProviderPayouts | null): PanelData {
+/**
+ * Riders pay Rezerve when they book. When a ride is done the fleet's 80% is
+ * split: the driver's percentage to the driver's Stripe (unless the fleet pays
+ * drivers itself), the rest to the fleet's. Tips go to the driver in full.
+ */
+function payoutsPanel(p: Payouts | null, role: PayoutRole): PanelData {
   const state: StripeConnectState = !p ? "off" : p.platformFleet ? "platform" : !p.connected ? "off" : p.account;
+  const fleet = role === "provider";
   return {
     title: "Payouts",
-    text: "Riders pay Rezerve when they book. When a ride is completed, your company's 80% of the fare is sent to your Stripe account, and Stripe pays it out to your bank.",
+    text: fleet
+      ? p?.payDriversOnline === false
+        ? "Riders pay Rezerve when they book. When a ride is completed, your company's 80% of the fare is sent to your Stripe account, and Stripe pays it out to your bank. You pay your drivers yourself; tips go straight to them."
+        : "Riders pay Rezerve when they book. When a ride is completed, your company's 80% of the fare is split: your driver's percentage goes to their Stripe account and the rest to yours. Tips go straight to the driver."
+      : "Your pay for each ride and every tip are sent to your Stripe account, and Stripe pays them out to your bank. Tips are all yours: the fleet and Rezerve take none of them.",
     stats: [
       { k: { off: "Not available", platform: "Rezerve fleet", none: "Not connected", incomplete: "Setup unfinished", enabled: "Connected" }[state], v: "Stripe account" },
       { k: money(p?.owedCents ?? 0), v: "waiting to be sent" },
       { k: money(p?.paidCents ?? 0), v: "sent to Stripe" },
     ],
-    forms: [{ type: "stripe-connect", state, owedCents: p?.owedCents ?? 0 }],
+    forms: [{ type: "stripe-connect", role, state, owedCents: p?.owedCents ?? 0 }],
     sections: [{
       title: "Recent payouts",
-      rows: (p?.items ?? []).map((i) => ({
-        id: i.id,
-        title: i.reference ? `Ride ${i.reference}` : "Ride",
-        meta: i.status === "PAID" && i.paidAt ? `Sent ${day(i.paidAt)}` : i.status === "FAILED" ? "Stripe couldn't send it yet. We'll try again." : `Completed ${day(i.createdAt)}`,
-        value: money(i.amountCents),
-        status: PAYOUT_STATUS[i.status],
-        href: undefined,
-      })),
-      empty: "Payouts appear here as your rides are completed.",
+      rows: (p?.items ?? []).map((i) => {
+        const ride = i.reference ? `ride ${i.reference}` : "a ride";
+        const title = i.kind === "tip" ? `Tip for ${ride}` : i.driverName ? `${i.driverName}'s pay for ${ride}` : fleet ? `Your share of ${ride}` : `Pay for ${ride}`;
+        return {
+          id: i.id,
+          title: title[0].toUpperCase() + title.slice(1),
+          meta: i.status === "PAID" && i.paidAt ? `Sent ${day(i.paidAt)}` : i.status === "FAILED" ? "Stripe couldn't send it yet. We'll try again." : i.driverName ? `Waiting for ${i.driverName} to connect Stripe` : `Completed ${day(i.createdAt)}`,
+          value: money(i.amountCents),
+          status: PAYOUT_STATUS[i.status],
+        };
+      }),
+      empty: fleet ? "Payouts appear here as your rides are completed." : "Your ride pay and tips appear here as rides are completed.",
     }],
   };
 }
