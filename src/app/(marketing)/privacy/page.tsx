@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
-import { PageHero, Section } from "@/components/common/section";
+import { LegalPage } from "@/components/legal/legal-page";
+import { PRIVACY, PRIVACY_UPDATED } from "@/lib/legal/privacy";
 
-export const metadata: Metadata = { title: "Privacy policy" };
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description: "What personal information Rezerve collects, how it's used and shared, and the choices you have.",
+};
 
 export default function Page() {
   return (
-    <>
-      <PageHero title="Privacy policy" />
-      <Section>
-        <div className="max-w-3xl rounded-xl border border-dashed p-6 text-muted-foreground">
-          Placeholder. The final policy must cover location data, identity documents and background checks, and be reviewed by qualified counsel.
-        </div>
-      </Section>
-    </>
+    <LegalPage
+      title="Privacy policy"
+      intro="What we collect when you ride, drive or run a fleet with Rezerve, why we need it, who we share it with, and how to see, correct or delete it."
+      updated={PRIVACY_UPDATED}
+      sections={PRIVACY}
+      related={{ href: "/terms", label: "Read our Terms & conditions" }}
+    />
   );
 }
