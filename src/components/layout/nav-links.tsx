@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SheetClose } from "@/components/ui/sheet";
@@ -12,7 +13,7 @@ function useIsActive() {
   return (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function DesktopNavLinks() {
+function DesktopLinks() {
   const isActive = useIsActive();
   return MAIN_NAV.map((l) => {
     const active = isActive(l.href);
@@ -32,7 +33,7 @@ export function DesktopNavLinks() {
   });
 }
 
-export function MobileNavLinks() {
+function MobileLinks() {
   const isActive = useIsActive();
   return MAIN_NAV.map((l) => {
     const active = isActive(l.href);
@@ -56,4 +57,24 @@ export function MobileNavLinks() {
       </SheetClose>
     );
   });
+}
+
+const desktopBase = "relative py-2 text-muted-foreground transition-colors hover:text-foreground";
+const mobileBase = "flex items-center rounded-lg px-3 py-2.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground";
+
+/* The current path is request data, so the highlighted links stream in; plain links show until then. */
+export function DesktopNavLinks() {
+  return (
+    <Suspense fallback={MAIN_NAV.map((l) => <Link key={l.href} href={l.href} className={desktopBase}>{l.label}</Link>)}>
+      <DesktopLinks />
+    </Suspense>
+  );
+}
+
+export function MobileNavLinks() {
+  return (
+    <Suspense fallback={MAIN_NAV.map((l) => <Link key={l.href} href={l.href} className={mobileBase}>{l.label}</Link>)}>
+      <MobileLinks />
+    </Suspense>
+  );
 }
