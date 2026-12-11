@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { Menu } from "lucide-react";
-import { BRAND, MAIN_NAV } from "@/lib/config";
+import { BRAND } from "@/lib/config";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { DesktopAccountNav, MobileAccountNav } from "./account-nav";
 import { Logo } from "./logo";
+import { DesktopNavLinks, MobileNavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
 export function SiteHeader() {
@@ -14,11 +14,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-site md:h-20 items-center justify-between gap-4 px-4 lg:grid lg:grid-cols-[auto_1fr_auto] xl:grid-cols-[1fr_auto_1fr]">
         <Logo />
         <nav aria-label="Main" className="hidden items-center justify-center gap-6 text-[15px] font-medium lg:flex xl:gap-9">
-          {MAIN_NAV.map((l) => (
-            <Link key={l.href} href={l.href} className="text-muted-foreground transition-colors hover:text-foreground">
-              {l.label}
-            </Link>
-          ))}
+          <DesktopNavLinks />
         </nav>
         <div className="hidden items-center gap-3 lg:flex lg:justify-self-end">
           <ThemeToggle className="size-11 rounded-full" />
@@ -35,11 +31,7 @@ export function SiteHeader() {
             <SheetContent side="right" className="w-72">
               <SheetTitle className="px-4 pt-4">{BRAND.name}</SheetTitle>
               <nav aria-label="Mobile" className="flex flex-col gap-1 p-4">
-                {MAIN_NAV.map((l) => (
-                  <SheetClose key={l.href} render={<Link href={l.href} className="rounded-lg px-3 py-2 text-sm hover:bg-muted" />}>
-                    {l.label}
-                  </SheetClose>
-                ))}
+                <MobileNavLinks />
                 <Suspense fallback={null}>
                   <MobileAccountNav />
                 </Suspense>

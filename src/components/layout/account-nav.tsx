@@ -40,10 +40,10 @@ export async function MobileAccountNav() {
   if (!user) {
     return (
       <>
-        <SheetClose render={<Link href="/providers/register" className={sheetLink} />}>Register your fleet</SheetClose>
-        <SheetClose render={<Link href="/drivers/register" className={cn(buttonVariants({ variant: "outline" }), "mt-3")} />}>Drive with us</SheetClose>
-        <SheetClose render={<Link href="/login" className={buttonVariants({ variant: "outline" })} />}>Log in</SheetClose>
-        <SheetClose render={<Link href="/book" className={buttonVariants()} />}>Book a ride</SheetClose>
+        <SheetClose nativeButton={false} render={<Link href="/providers/register" className={sheetLink} />}>Register your fleet</SheetClose>
+        <SheetClose nativeButton={false} render={<Link href="/drivers/register" className={cn(buttonVariants({ variant: "outline" }), "mt-3")} />}>Drive with us</SheetClose>
+        <SheetClose nativeButton={false} render={<Link href="/login" className={buttonVariants({ variant: "outline" })} />}>Log in</SheetClose>
+        <SheetClose nativeButton={false} render={<Link href="/book" className={buttonVariants()} />}>Book a ride</SheetClose>
       </>
     );
   }
@@ -54,8 +54,8 @@ export async function MobileAccountNav() {
         <p className="text-sm font-semibold">{user.name}</p>
         <p className="text-xs text-muted-foreground">{user.email}</p>
       </div>
-      <SheetClose render={<Link href={user.path} className={buttonVariants()} />}>Dashboard</SheetClose>
-      {user.role === "customer" && <SheetClose render={<Link href="/book" className={buttonVariants({ variant: "outline" })} />}>Book a ride</SheetClose>}
+      <SheetClose nativeButton={false} render={<Link href={user.path} className={buttonVariants()} />}>Dashboard</SheetClose>
+      {user.role === "customer" && <SheetClose nativeButton={false} render={<Link href="/book" className={buttonVariants({ variant: "outline" })} />}>Book a ride</SheetClose>}
       <form action={logout}>
         <SheetClose render={<button type="submit" className={cn(buttonVariants({ variant: "ghost" }), "w-full")} />}>Log out</SheetClose>
       </form>
